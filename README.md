@@ -34,6 +34,24 @@ The [installation plan](docs/installation-plan.md) defines the experience, archi
 runtime budgets and sequential acceptance checks. [Milestone evidence](projects/installation-progress.json)
 tracks implementation and hardware qualification separately.
 
+## Repository workflow
+
+Commit each completed logical change with its relevant tests and documentation before
+starting the next. Use a scoped imperative subject and explicit What/Why/How paragraphs,
+including the validation actually performed. [AGENTS.md](AGENTS.md) records this rule;
+`.gitmessage` provides the interactive commit template.
+
+```sh
+uv run git status --short
+uv run git log --format=fuller
+```
+
+The initial history was recovered from the previously untracked working tree on
+2026-10-17. Its component commits preserve the current implementation and existing
+evidence; they do not recreate every past iteration or its original commit date.
+Private `.circle/` artifacts remain local and ignored. Evidence JSON files reference
+those artifacts without adding flash backups, credentials, caches or vendor downloads.
+
 ## Setup and dependencies
 
 Run from this repository:

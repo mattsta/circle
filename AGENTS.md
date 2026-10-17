@@ -10,6 +10,7 @@ Use an imperative, scoped subject and a body with explicit `What:`, `Why:` and `
 paragraphs. Record the validation actually performed and distinguish hardware evidence
 from compilation or automated checks. Run relevant checks before committing; inspect
 the staged diff and final Git status. Git operations can use `uv run git <command>`.
+The versioned `.gitmessage` template supplies these fields for interactive commits.
 
 Never commit `.circle/`, virtual environments, tokens, credentials, device flash backups,
 generated firmware binaries or downloaded vendor trees. Preserve vendor commit pins
