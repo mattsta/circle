@@ -1,0 +1,31 @@
+{
+  "name": "Circle Wire",
+  "version": 1,
+  "byte_order": "little-endian",
+  "maximum_frame_bytes": 250,
+  "header_bytes": 22,
+  "crc_bytes": 2,
+  "maximum_payload_bytes": 226,
+  "header": [
+    {"name":"magic","offset":0,"bytes":2,"value":"CR"},
+    {"name":"version","offset":2,"bytes":1,"value":1},
+    {"name":"kind","offset":3,"bytes":1},
+    {"name":"flags","offset":4,"bytes":1,"ack_required_bit":0},
+    {"name":"reserved","offset":5,"bytes":1,"value":0},
+    {"name":"app_id","offset":6,"bytes":2},
+    {"name":"sender_id","offset":8,"bytes":2},
+    {"name":"stream_session","offset":10,"bytes":4,"semantics":"Fresh at boot, app restart, or explicit stream resynchronization"},
+    {"name":"sequence","offset":14,"bytes":2},
+    {"name":"monotonic_tick_ms","offset":16,"bytes":4},
+    {"name":"payload_bytes","offset":20,"bytes":2}
+  ],
+  "crc": {"name":"CRC-16/CCITT-FALSE","polynomial":"0x1021","initial":"0xffff","reflect":false,"xor_out":0,"covers":"header and payload","storage":"little-endian after payload","authentication":false},
+  "kinds": {"1":"HELLO","2":"INPUT","3":"STATE","4":"COMMAND","5":"ACK","6":"CLOCK","7":"HEARTBEAT","8":"ERROR"},
+  "payloads": {
+    "ACK": {"struct":"<IH","fields":["acknowledged_stream_session","acknowledged_sequence"]},
+    "phase-garden/STATE/v1": {"app_id":256,"struct":"<BIHHHH","fields":["schema_version=1","seed_u32","phase_turns_u16","frequency_millihz_u16","coupling_millihz_u16","pulse_u16"],"bytes":13,"frame_bytes":37}
+  },
+  "serial": {"encoding":"COBS","delimiter":0,"maximum_encoded_frame_with_delimiter":252},
+  "transport_contract": "One complete frame per ESP-NOW or UDP datagram; serial adds COBS and a zero delimiter. No implicit fragmentation.",
+  "sources": ["https://docs.espressif.com/projects/esp-idf/en/v4.4.4/esp32s3/api-reference/network/esp_now.html"]
+}
