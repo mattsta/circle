@@ -1,0 +1,25 @@
+{
+  "application": "phase-garden", "app_id": 256, "state_schema": 2,
+  "wire_version": 1, "payload_bytes": 24, "frame_bytes": 48,
+  "layout": [
+    {"field":"schema","offset":0,"type":"uint8","value":2},
+    {"field":"seed","offset":1,"type":"uint32_le"},
+    {"field":"phase","offset":5,"type":"uint16_le","scale":"0..65535 = 0..1 turn"},
+    {"field":"frequency","offset":7,"type":"uint16_le","unit":"millihertz","range":[50,4000]},
+    {"field":"coupling","offset":9,"type":"uint16_le","unit":"millihertz","range":[0,1000]},
+    {"field":"pulse","offset":11,"type":"uint16_le","scale":"0..65535 = 0..1"},
+    {"field":"mode","offset":13,"type":"uint8","values":{"0":"race","1":"duet","2":"repel","3":"field","4":"gravity"}},
+    {"field":"focus_angle","offset":14,"type":"uint16_le","scale":"0..65535 = 0..1 turn"},
+    {"field":"spread","offset":16,"type":"uint16_le","scale":"0..65535 = 0..1"},
+    {"field":"hue","offset":18,"type":"uint16_le","scale":"0..65535 = 0..1"},
+    {"field":"momentum","offset":20,"type":"int16_le","unit":"milliunits","range":[-2000,2000]},
+    {"field":"field_strength","offset":22,"type":"uint8","scale":"0..255 = 0..1"},
+    {"field":"flags","offset":23,"type":"uint8","bits":{"0":"touching","1":"pressed mass multiplier"},"reserved_bits":"must be zero"}
+  ],
+  "compatibility":"Retain the schema-1 state decoder for recordings and explicit adapters. Group discovery requires schema-2 HELLO; legacy pair firmware must be upgraded before joining the group.",
+  "hello":{"bytes":11,"tag":"GRDN","schema_offset":4,"group_uint32_le_offset":5,"display_width_uint16_le_offset":9,"node_identity":"Circle Wire sender field; nonzero, not 65535; unique in group","session":"fresh nonzero random boot value"},
+  "group":{"max_devices":16,"max_remote_slots":15,"transport":"one broadcast snapshot per sender","snapshot_scheduling":"At most 20 Hz per sender. Long-range mode adapts to admitted membership with a 120 state-broadcasts/second group budget (about 7.5 Hz per sender at 16 devices), plus discovery and jitter. This is a scheduling budget, not measured RF capacity.","peer_freshness_ms":500,"peer_slot_expiry_ms":5000,"identity_collision":"reject conflicting active ID or MAC; visible collision notice","coupling":"mean influence of fresh peers; Field weights each peer by filtered strength","security":"Unauthenticated art group, not authorization for production commands or secrets"},
+  "radio_material":"RSSI is peer-scoped receive metadata, not distance. Filter time constant 450 ms; default strength follows change relative to a slow 25-second baseline, centered at 0.5 with a 12 dB span. Explicit accepted calibration instead uses collected min/max bounds. Normalized field eases over 700 ms. Unknown or older-than-1-second RSSI eases to neutral 0.5. Calibration collects 10 seconds, at least 20 samples and 6 dB span, otherwise keeps the previous mode and limits.",
+  "settings":"CRC-protected 34-byte pg-state-v3 NVS blob, including calibrated-mode flag. Read-only fallback migration from pg-state-v2; old namespace retained for rollback. Explicit save only, excluding transient phase, pulse, momentum, touch and press. Existing pg-radio-v1 profile remains separate.",
+  "console":"ASCII @request_id:expected_boot_session command followed by newline. Correlated JSON reply. Eight-entry duplicate cache; conflicting request IDs rejected. Session mismatch never applies a command. Oversized lines discarded whole. This console is separate from binary Circle Wire."
+}

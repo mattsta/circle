@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-10-14",
+  "project": "phase-garden",
+  "wire_app_id": 256,
+  "state_schema": 1,
+  "software_checks": {
+    "command": "uv run circle check",
+    "tests_passed": 27,
+    "ruff": "passed",
+    "portable_cpp_python_conformance": "passed",
+    "artifact": ".circle/runs/20261014T214425Z-wire-conformance-1c775371"
+  },
+  "radio_qualification": {
+    "status": "passed on hardware, telemetry scope only",
+    "profile": "1-lr",
+    "seconds": 36,
+    "artifact": ".circle/runs/20261014T214123Z-phase-garden-observation-f10d7487",
+    "checks": ["Both receive snapshots", "Sustained pairing before and after five-second message suppression", "Stale peer detected", "Render loops advance during outage", "No session changes during capture"],
+    "small": {"version": "0.2.2", "release_id": "1e4801bdd4b40d994582b328b3bc007edfbc631254fd74250fdf5482837df5e0", "received_delta": 463, "link_failures_delta": 1, "final_fps": 25.0},
+    "large": {"version": "0.2.2", "release_id": "78a75f5b35a703438e4700bfcc1315c11355e6a089a162d235778818b02b9d84", "received_delta": 461, "link_failures_delta": 0, "final_fps": 17.4},
+    "limitation": "Application message suppression is not RF power cycling. These measurements describe this setup and capture, not a general range/reliability guarantee."
+  },
+  "human_observations": [
+    {"board": "large", "report": "User sees Phase Garden, 0.700 Hz, SEEK, moving marker and curved triangular filaments", "scope": "Image present; tactile controls not yet confirmed"},
+    {"board": "small", "report": "User reports no image before display-power fix", "scope": "Telemetry-only health did not establish panel operation"},
+    {"boards": ["small", "large"], "report": "User confirms boards are close together; antennas attached or none supplied"},
+    {"boards": ["small", "large"], "report": "After the small-board power correction, user confirms both displays and turning, touching, and pressing work", "scope": "Human visual and tactile acceptance of the demo"}
+  ],
+  "display_correction": {
+    "board": "small",
+    "version": "0.2.3",
+    "release_id": "808e096c5b42aeebf27fbb5dcb306c14a69f1a2c75f74d22556196268a1544b5",
+    "receipt": ".circle/runs/20261014T214454Z-release-deploy-8ca2d5ae/deploy.json",
+    "change": "Enable GPIO 1 and 2 high before panel initialization, as required by pinned vendor setup",
+    "human_verification": "User confirms both display and controls work"
+  },
+  "post_correction_radio_check": {
+    "status": "passed",
+    "artifact": ".circle/runs/20261014T214508Z-phase-garden-observation-e80c2159",
+    "seconds": 24,
+    "profile": "1-lr",
+    "profile_command_sent": false,
+    "saved_profile_retained_after_small_firmware_update": true,
+    "small": {"version": "0.2.3", "received_delta": 278, "link_failures_delta": 4, "final_fps": 25.0},
+    "large": {"version": "0.2.2", "received_delta": 263, "link_failures_delta": 0, "final_fps": 17.4},
+    "checks": "Both nodes passed pairing, stale detection, rendering during five-second suppression, and sustained recovery without a session change during capture"
+  },
+  "artifact_policy": "Local .circle artifacts, binaries, captures, NVS and backups remain private and are not committed or published. Release IDs identify immutable packaged firmware; runtime telemetry is not firmware attestation."
+}

@@ -1,0 +1,49 @@
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from circle.group_simulation import simulate_group
+from circle.installation import command_text
+from circle.inventory import register
+from circle.workspace import hardware_model, write_json
+
+
+class InstallationTests(unittest.TestCase):
+    def test_operator_ranges_and_line_injection_are_rejected(self):
+        self.assertEqual(command_text("mode", "gravity"), "mode gravity")
+        self.assertEqual(command_text("identity", 16), "identity 16")
+        for action, value in (
+            ("frequency", float("nan")),
+            ("brightness", 1),
+            ("mode", "duet\npulse"),
+            ("identity", 65535),
+            ("group", -1),
+        ):
+            with self.assertRaises(ValueError):
+                command_text(action, value)
+
+    def test_asset_identity_is_distinct_from_model_and_duplicate_serial_rejected(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            template = {
+                "inventory_id": "crowpanel-small",
+                "usb_serial": "AA:BB:CC:DD:EE:01",
+                "wifi_sta_mac": "old",
+                "flash_bytes": 16777216,
+            }
+            write_json(root / "config/boards-legacy.json", {"artifacts": [template]})
+            asset = register(root, "dial-c", "AA:BB:CC:DD:EE:03", "small")
+            self.assertEqual(hardware_model(asset), "crowpanel-small")
+            self.assertNotIn("wifi_sta_mac", asset)
+            with self.assertRaises(ValueError):
+                register(root, "dial-d", "AA:BB:CC:DD:EE:03", "small")
+
+    def test_full_group_publishes_once_per_node_not_once_per_pair(self):
+        with TemporaryDirectory() as temporary:
+            artifact = simulate_group(Path(temporary), nodes=16, seconds=3, seed=42, loss=0.3)
+            report = json.loads((artifact / "simulation.json").read_text())
+            self.assertEqual(report["radio_transmissions"], 16 * 3 * 20)
+            self.assertEqual(report["frame_bytes"], 48)
+            self.assertEqual(report["max_peer_slots_per_node"], 15)
+            self.assertGreater(report["duplicates_rejected"], 0)

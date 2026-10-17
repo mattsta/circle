@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "project": "phase-garden",
+  "version": "0.3.2",
+  "patch": "large-board-clockwise-positive",
+  "date": "2026-10-14",
+  "board": "crowpanel-large",
+  "user_report": "Large-board clockwise turns decrease the value and counterclockwise turns increase it; small-board orientation is correct",
+  "correction": "Reverse the quadrature channel order in the large-board input adapter from [42, 4] to [4, 42]",
+  "scope": "All physical dial gestures use the normalized input, including frequency, mass and hold-and-turn adjustments",
+  "hardware_inventory": "config/boards-legacy.json",
+  "build": ".circle/runs/20261014T224716Z-build-crowpanel-large-7cd9ea89",
+  "build_status": "passed",
+  "release_id": "af7d9769e96046e36b6988af0f86af60b5bb77596d80ce4d98bfdf964ebf408a",
+  "previous_large_release": "db78982b6ddc28c42f87e2c4cf18fca4d902edbc25cb54d01dc081564612a1bb",
+  "deployment": ".circle/runs/20261014T224849Z-release-deploy-5a2533a9/deploy.json",
+  "application_health": {
+    "evidence": ".circle/runs/20261014T224906Z-installation-control-debd71e9/result.json",
+    "status": "passed startup inspection",
+    "fps": 25.0,
+    "radio_ready": true,
+    "touch_ready": true,
+    "fresh_peers": 1,
+    "settings_loaded": true,
+    "scope": "Build, upload and application/link health verified; physical direction requires user recheck"
+  },
+  "physical_direction_recheck": "pending user confirmation"
+}

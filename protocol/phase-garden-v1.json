@@ -1,0 +1,38 @@
+{
+  "application": "phase-garden",
+  "app_id": 256,
+  "state_schema": 1,
+  "state_payload_bytes": 13,
+  "state_layout": [
+    {"field": "schema", "type": "uint8", "offset": 0, "value": 1},
+    {"field": "seed", "type": "uint32_le", "offset": 1},
+    {"field": "phase", "type": "uint16_le", "offset": 5, "scale": "0..65535 maps to 0..1 turns"},
+    {"field": "frequency", "type": "uint16_le", "offset": 7, "unit": "millihertz", "min": 50, "max": 4000},
+    {"field": "coupling", "type": "uint16_le", "offset": 9, "unit": "millihertz", "max": 4000},
+    {"field": "pulse", "type": "uint16_le", "offset": 11, "scale": "0..65535 maps to 0..1"}
+  ],
+  "radio": {
+    "transport": "ESP-NOW",
+    "wifi_mode": "station without AP association",
+    "channel": 6,
+    "radio_profiles": ["1-standard", "6-standard", "11-standard", "1-lr", "6-lr", "11-lr"],
+    "default_profile": "6-standard",
+    "selected_profile_persistence": "App-specific pg-radio-v1 NVS namespace; telemetry reports actual selection",
+    "snapshot_interval_ms": 50,
+    "hello_interval_ms": 1000,
+    "freshness_ms": 500,
+    "rediscovery_after_stale_ms": 1500,
+    "hello_payload_hex": "4752444e01",
+    "roles": {"1": "large", "2": "small"},
+    "pairing": "Unicast HELLO to the configured peer MAC. Accept the other configured role's HELLO for this app/group/schema and MAC, bind its stream session, then exchange unicast snapshots. Reacquire after stale interval.",
+    "peer_configuration": "Set peer station addresses locally for deployments that use this legacy contract.",
+    "security": "Unauthenticated, unencrypted art demo; group tag, CRC, role and configured MAC checks are not authorization. Do not use this discovery policy for production commands or secrets.",
+    "delivery": "Replaceable snapshots only; reject duplicate/older sequence numbers while stream is active. Rediscovery resets the stale snapshot sequence baseline. No application commands or ACKs over radio."
+  },
+  "developer_console": {
+    "transport": "USB serial at 115200; newline text, separate from binary wire protocol",
+    "telemetry_interval_ms": 1000,
+    "commands": {"pulse": "Inject one local pulse", "turn 4": "Increase local frequency by 0.1 Hz", "offline 5000": "Suppress incoming/outgoing app radio messages for five seconds, then resume automatically", "radio CHANNEL MODE": "CHANNEL is 1, 6 or 11; MODE is standard or lr. Apply on both nodes. Selected profile persists in pg-radio-v1 NVS."},
+    "scope": "Physical touch/encoder verification is distinct from console injection. Radio pause exercises application message loss, not RF power cycling."
+  }
+}

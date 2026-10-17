@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "project": "phase-garden",
+  "version": "0.3.1",
+  "date": "2026-10-14",
+  "releases": {
+    "crowpanel-small": "efbabf3b8153d788fb3643ee248662f0c2c024348f22db089c65e35b06ce1dda",
+    "crowpanel-large": "8002e9a3d91ab36a8398002f002544ce8ecf7a7e9a2c128f590a0ccc9d9752c4"
+  },
+  "deployment_receipts": [
+    ".circle/runs/20261014T222638Z-release-deploy-38792ed2/deploy.json",
+    ".circle/runs/20261014T222640Z-release-deploy-3209dc3b/deploy.json"
+  ],
+  "software_checks": {
+    "python_tests": 31,
+    "ruff": "passed",
+    "native_cpp_conformance": ".circle/runs/20261014T222600Z-wire-conformance-73b9181f",
+    "simulated_group": ".circle/runs/20261014T221224Z-group-simulation-119dab25",
+    "simulation_scope": "16 host nodes, 20 Hz each, 30 percent injected loss plus outage and duplicates; not an RF airtime or physical 16-device qualification"
+  },
+  "hardware_checks": {
+    "post_deployment_inspection": ".circle/runs/20261014T222650Z-installation-control-249d90c8",
+    "observed": "Both report version 0.3.1, fresh peer state, valid RSSI, loaded settings, approximately 25 fps and zero receive/signal queue drops",
+    "qualification": ".circle/runs/20261014T222851Z-installation-qualification-7189c717/qualification.json",
+    "qualification_result": "Passed all five scenes, explicit settings, five-second outage/recovery, 15-second untouched Gravity soak, rendering/input budgets and memory checks; both approximately 25 fps, no receive/signal queue drops",
+    "interactive_soak": ".circle/runs/20261014T222702Z-installation-qualification-c53e5c9b/qualification.json",
+    "interactive_soak_result": "Five scenes, settings, outage/recovery, rendering/input budgets and memory passed; soak scene/peer assertions failed while physical controls changed mode and participation. Original failed result retained.",
+    "offline_replay": ".circle/runs/20261014T222852Z-installation-replay-f81b5686/replay.json",
+    "recording_rate": "1727/1728 telemetry records over approximately 86 seconds, consistent with the requested 20 Hz recording mode"
+  },
+  "human_acceptance": {
+    "previous_version": "User confirmed both displays and rotary/touch/press controls work; requested less intrusive identity labels and larger text, especially on the small screen",
+    "requested_revision": "Remove the entire identity line and floating text; match the larger frequency/pull/mass value to the local marker color",
+    "revision_implemented": true,
+    "current_layout": "User confirmed: Readable on both",
+    "ambient_leds": "driver implemented with brightness cap; physical appearance not yet confirmed"
+  },
+  "csi_experiment": {
+    "evidence": ".circle/runs/20261014T222950Z-csi-feasibility-fa5ec609/qualification.json",
+    "status": "sample availability observed on both boards",
+    "small_samples": 2,
+    "large_samples": 303,
+    "experimental_phy": "channel 1, legacy OFDM 6 Mbps",
+    "stable_profile_restored": true,
+    "interpretation": "Strong receive asymmetry makes this unsuitable as a reliable gesture input in its current form. No localization or gesture recognition qualified."
+  },
+  "limits": [
+    "Two physical boards qualified; additional physical nodes need radio and load testing",
+    "RSSI describes relative signal changes, not distance or direction",
+    "CSI remains a separate feasibility experiment",
+    "USB release/rollback; current huge_app partition has no OTA slots",
+    "Art discovery is unauthenticated; no production authorization claim"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "plan": "docs/installation-plan.md",
+  "release_target": "phase-garden 0.3.2",
+  "user_guide": "docs/phase-garden-guide.md",
+  "latest_animation_evidence": "projects/animation-evidence.json",
+  "latest_input_evidence": "projects/encoder-evidence.json",
+  "milestones": [
+    {"id": 1, "name": "Contracts and baseline", "status": "complete", "evidence": ["protocol/phase-garden-v2.json", "projects/sensor-capabilities.json", "projects/phase-garden-evidence.json"]},
+    {"id": 2, "name": "Tactile interaction", "status": "hardware-and-software-verified", "evidence": [".circle/runs/20261014T222600Z-wire-conformance-73b9181f", "projects/installation-evidence.json"]},
+    {"id": 3, "name": "Radio as material", "status": "hardware-verified", "evidence": [".circle/runs/20261014T222851Z-installation-qualification-7189c717/qualification.json", "projects/installation-evidence.json"]},
+    {"id": 4, "name": "Rendering and ambient output", "status": "performance-verified-human-motion-and-ambient-appearance-pending", "evidence": ["projects/installation-evidence.json", "projects/animation-evidence.json"]},
+    {"id": 5, "name": "Installation operation", "status": "hardware-verified", "evidence": ["src/circle/installation.py", ".circle/runs/20261014T222851Z-installation-qualification-7189c717/qualification.json", ".circle/runs/20261014T222852Z-installation-replay-f81b5686/replay.json"]},
+    {"id": 6, "name": "Qualification and experiments", "status": "automated-qualification-and-feasibility-experiment-complete", "evidence": ["projects/installation-evidence.json", ".circle/runs/20261014T221224Z-group-simulation-119dab25", ".circle/runs/20261014T222950Z-csi-feasibility-fa5ec609/qualification.json"]}
+  ],
+  "known_working_releases": {
+    "small": "22d643a83798b8c4e9b6792e2d9af3d4707f8a30e4599c3bec5766adda34dab9",
+    "large": "af7d9769e96046e36b6988af0f86af60b5bb77596d80ce4d98bfdf964ebf408a"
+  }
+}

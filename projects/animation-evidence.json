@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "project": "phase-garden",
+  "version": "0.3.2",
+  "date": "2026-10-14",
+  "reported_problem": "Central filament animation visibly snaps backward at each oscillator cycle",
+  "cause": "Fractional rotation derived directly from the wrapped phase; lobe count also changed in discrete steps",
+  "changes": [
+    "Separate transient presentation rotation integrates actual signed oscillator travel, including reverse travel",
+    "Bounded full-turn rotation preserves trigonometric continuity and float precision",
+    "Adjacent integer harmonics morph continuously while keeping each contour closed",
+    "90 ms elapsed-time easing for visual shape, focus, palette and swirl; circular parameters take the shortest path",
+    "Local mode, immediate value readouts, wire schema and saved settings semantics remain compatible"
+  ],
+  "guide": "docs/phase-garden-guide.md",
+  "design": "docs/animation-design.md",
+  "checks": {
+    "python_tests": 31,
+    "ruff": "passed",
+    "native_motion_and_wire": ".circle/runs/20261014T224052Z-wire-conformance-888a53f5/conformance.json",
+    "native_scope": "Actual contour vertices through forward/reverse phase and rotation wraps; contour closure; lobe transitions; frame-rate-independent easing; shortest angular path; 200000 bounded updates",
+    "small_build": ".circle/runs/20261014T223814Z-build-crowpanel-small-7d701fc6",
+    "large_build": ".circle/runs/20261014T223814Z-build-crowpanel-large-0e25ea7b"
+  },
+  "releases": {
+    "crowpanel-small": "22d643a83798b8c4e9b6792e2d9af3d4707f8a30e4599c3bec5766adda34dab9",
+    "crowpanel-large": "db78982b6ddc28c42f87e2c4cf18fca4d902edbc25cb54d01dc081564612a1bb"
+  },
+  "deployment_receipts": [
+    ".circle/runs/20261014T224043Z-release-deploy-872326d1/deploy.json",
+    ".circle/runs/20261014T224045Z-release-deploy-de8a79aa/deploy.json"
+  ],
+  "hardware_qualification": {
+    "evidence": ".circle/runs/20261014T224101Z-installation-qualification-7d039f53/qualification.json",
+    "status": "passed",
+    "checks": ["five scenes", "settings save/load", "five-second outage and recovery", "60-second steady Gravity soak", "render/input budgets", "memory"],
+    "small_fps": 24.9,
+    "large_fps": 25.0,
+    "small_render_max_us": 28795,
+    "large_render_max_us": 36831,
+    "small_input_max_us": 44000,
+    "large_input_max_us": 48000,
+    "receive_and_signal_queue_drops": 0,
+    "final_scenes_restored": {"crowpanel-small": "DUET", "crowpanel-large": "REPEL"}
+  },
+  "human_motion_acceptance": "pending viewing of version 0.3.2; earlier text readability was confirmed on both boards",
+  "previous_installation_evidence": "projects/installation-evidence.json"
+}
