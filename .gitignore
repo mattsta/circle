@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Downloaded tools, vendor checkouts, build products, logs and device backups
+.circle/
+.ruff_cache/
+.DS_Store
+secrets.yaml
+secrets.yml
+.env
+.env.*
+!.env.example
+!.env.template
+!.python-version
