@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "host_project": "gallery",
+  "navigation": {"double_click_ms":320,"long_hold_ms":1100,"clockwise":"increase","selection_scope":"local"},
+  "applications": [
+    {"id":"phase-garden","wire_id":256,"state_schema":2,"payload_bytes":24,"settings_namespace":"cg-garden-v1","sources":["touch","encoder","button","peer-phase","peer-rssi"],"model":"CircleGarden.h","renderer":"CircleInstallationRender.h"},
+    {"id":"polyrhythm","wire_id":258,"state_schema":1,"payload_bytes":8,"settings_namespace":"cg-rhythm-v1","sources":["touch","encoder","button","group-clock","peer-pattern"],"model":"CircleGalleryModel.h:Rhythm","renderer":"CircleGalleryRender.h:renderRhythm"},
+    {"id":"radio-weave","wire_id":264,"state_schema":1,"payload_bytes":7,"settings_namespace":"cg-weave-v1","sources":["peer-rssi","touch-contact-radius","encoder-energy"],"model":"CircleGalleryModel.h:Weave","renderer":"CircleGalleryRender.h:renderWeave"},
+    {"id":"time-microscope","wire_id":257,"state_schema":1,"payload_bytes":4,"settings_namespace":"cg-time-v1","sources":["bounded-local-history"],"model":"CircleGalleryInstruments.h:TraceView","renderer":"CircleGalleryRender.h:renderTrace"},
+    {"id":"field-loom","wire_id":265,"state_schema":1,"payload_bytes":10,"settings_namespace":"cg-loom-v1","sources":["touch","encoder","fresh-peer-touch"],"model":"CircleGalleryInstruments.h:Loom","renderer":"CircleGalleryRender.h:renderLoom"},
+    {"id":"sensor-observatory","wire_id":266,"state_schema":1,"payload_bytes":4,"settings_namespace":"cg-observe-v1","sources":["peer-rssi","encoder-energy","touch-radius","peer-count","clock-arrival-error"],"model":"CircleGalleryInstruments.h:TraceView","renderer":"CircleGalleryRender.h:renderTrace"},
+    {"id":"metrics-lens","wire_id":267,"state_schema":1,"payload_bytes":4,"settings_namespace":"cg-metrics-v1","sources":["host-usb-metrics"],"model":"CircleMetrics.h:Lens","renderer":"CircleMetrics.h:render"}
+  ],
+  "capabilities": "projects/sensor-capabilities.json",
+  "limits": ["Visual rhythm instrument; audio output is not implemented", "Clock error is an arrival-based estimate, not measured one-way latency", "No inferred distance, direction, pressure or absent sensor values"]
+}

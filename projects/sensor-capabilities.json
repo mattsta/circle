@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {"id":"touch","kind":"input","units":"normalized x/y 0..65535 and contact flag","availability":"both boards","policy":"bounded I2C read; no pressure value invented"},
+    {"id":"encoder","kind":"input","units":"signed detents and event time","availability":"both boards","policy":"interrupt capture; bounded acceleration; no render in ISR"},
+    {"id":"press","kind":"input","units":"held, short release, long hold, clutch","availability":"both boards","policy":"debounce; no short release after a clutch or long hold"},
+    {"id":"peer-rssi","kind":"measurement","units":"dBm","availability":"adapter implemented; qualification recorded in installation progress","policy":"configured installation group peers only; 1-second freshness; smoothing and explicit calibration; never distance or direction"},
+    {"id":"peer-freshness","kind":"measurement","units":"milliseconds","availability":"group runtime","policy":"500-ms state freshness; no backlog replay"},
+    {"id":"radio-delivery","kind":"measurement","units":"MAC send completions/failures","availability":"transport","policy":"broadcast success is not proof a peer received a snapshot"},
+    {"id":"csi","kind":"experiment","units":"bounded complex sample amplitudes and variation proxy","availability":"optional research mode","policy":"no position/gesture claim; restore qualified PHY after experiment"},
+    {"id":"ambient-rgb","kind":"output","availability":"small board","pins":[48],"pixels":5,"brightness_cap":0.3},
+    {"id":"ambient-mono","kind":"output","availability":"large board","pins":[43],"brightness_cap":0.3},
+    {"id":"external-i2c","kind":"expansion","availability":"both boards","policy":"sensor-specific adapter and hardware qualification required"},
+    {"id":"imu","kind":"sensor","availability":"not established onboard"},
+    {"id":"microphone","kind":"sensor","availability":"not established onboard"},
+    {"id":"ranging","kind":"sensor","availability":"not established onboard"},
+    {"id":"ble-presence","kind":"experiment","availability":"not enabled","policy":"separate coexistence and artistic interaction experiment"}
+  ]
+}

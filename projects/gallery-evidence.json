@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "project": "gallery",
+  "version": "0.1.2",
+  "date": "2026-10-14",
+  "plan": "docs/gallery-plan.md",
+  "guide": "docs/gallery-guide.md",
+  "registry": "projects/gallery-apps.json",
+  "wire_contract": "protocol/gallery-v1.json",
+  "scope": "First gallery release: Phase Garden, Polyrhythm and Radio Weave on the two attached boards",
+  "releases": {
+    "crowpanel-small": "ac2f2a9348223015cf1b47f9d2cd5189bb95f4c017cef1df871697d32bb8b3f5",
+    "crowpanel-large": "71a48c909a19feaf63697a30ecebd873835e51af83548996b961292a29267795"
+  },
+  "deployment_receipts": [
+    ".circle/runs/20261015T001708Z-release-deploy-a92ba4cc/deploy.json",
+    ".circle/runs/20261015T001711Z-release-deploy-a7ed866a/deploy.json"
+  ],
+  "software": {
+    "python_tests": 36,
+    "ruff": "passed",
+    "native_contracts": ".circle/runs/20261015T002402Z-wire-conformance-fdb76229/conformance.json",
+    "coverage": [
+      "Three independent codecs and settings namespaces",
+      "Double-click and clutch suppression",
+      "Application state isolation and invalid activation rejection",
+      "Visit, sequence and reordered-discovery rejection",
+      "16-member admission capacity and per-origin tempo receipts",
+      "Duplicate/conflicting/stale tempo action rejection",
+      "Monotonic clock correction",
+      "Continuous/bounded art motion and sensor fallback"
+    ]
+  },
+  "radio": {
+    "comparison": ".circle/runs/20261015T001912Z-gallery-radio-probe-384c63bc/radio-probe.json",
+    "trials": 12,
+    "selected": {
+      "profile": "11-standard",
+      "configured_power_cap_dbm": 8,
+      "minimum_observed_snapshot_rate_hz": 20,
+      "worst_arrival_error_ms": 17.2
+    },
+    "interpretation": "Local placement comparison; configured power cap is not measured EIRP; repeat after changing installation"
+  },
+  "hardware": {
+    "qualification": ".circle/runs/20261015T002059Z-gallery-qualification-3c08a7c1/qualification.json",
+    "status": "passed",
+    "checks": [
+      "All nine app pairings",
+      "Per-app save/load",
+      "Menu and help routing",
+      "Follower-requested shared tempo",
+      "Six-second loss and recovery",
+      "45-second steady soak",
+      "Rendering and input budgets",
+      "Clock-arrival quality",
+      "Bounded memory and zero receive/signal queue drops"
+    ],
+    "small_render_max_us": 28592,
+    "large_render_max_us": 36558,
+    "small_input_max_us": 44000,
+    "large_input_max_us": 48000,
+    "frame_rate": "Approximately 25 fps during acceptance checks; post-save final report 25 small / 24 large"
+  },
+  "recording": {
+    "replay": ".circle/runs/20261015T002402Z-gallery-replay-50ca9669/replay.json",
+    "small_observed_hz": 19.9,
+    "large_observed_hz": 20,
+    "maximum_follower_arrival_error_ms": 27.1,
+    "note": "Full qualification trace includes boot acquisition, app changes and intentional outage"
+  },
+  "final_presentation": {
+    "receipt": ".circle/runs/20261015T002343Z-gallery-control-c1c23b1c/result.json",
+    "app": "polyrhythm",
+    "bpm": 120,
+    "saved": true
+  },
+  "earlier_findings": [
+    {
+      "evidence": ".circle/runs/20261015T000428Z-gallery-qualification-3946790c/qualification.json",
+      "result": "Failed intermittent small-board membership/recovery; kept unmodified"
+    },
+    {
+      "evidence": ".circle/runs/20261015T001143Z-gallery-replay-b154f0ed/replay.json",
+      "result": "20 Hz telemetry but uneven application-state delivery; led to rate-based acceptance and profile comparison"
+    },
+    {
+      "evidence": ".circle/runs/20261015T001727Z-gallery-radio-probe-c7b98e33",
+      "result": "One transient serial startup timeout; raw captures verified healthy firmware. Operator now performs one bounded missing-port retry and retains startup failure evidence."
+    }
+  ],
+  "human_acceptance": "Pending user review of menu/help, touch editing, clockwise-positive input, visual motion and ambient output",
+  "limits": [
+    "Visual instrument; host audio not implemented",
+    "Arrival-based clock diagnostics do not prove audio-grade timing",
+    "Two physical boards tested; sixteen-member native admission coverage is not RF/load qualification",
+    "New physical devices currently require precommissioned logical identities; gallery-native commissioning is queued",
+    "Original standalone Phase Garden has a separate discovery protocol and saved presets",
+    "No onboard IMU, microphone, ranging, pressure or spatial direction inferred",
+    "Time Microscope, Orbital Relay and Rule Garden remain queued projects"
+  ]
+}

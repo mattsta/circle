@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "projects": [
+    {
+      "id": "gallery",
+      "app_id": 263,
+      "version": "0.3.2",
+      "priority": 1,
+      "title": "Interactive instrument gallery",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "roles": [
+        "host"
+      ],
+      "modes": [
+        "standalone",
+        "group"
+      ],
+      "applications": [
+        "phase-garden",
+        "polyrhythm",
+        "radio-weave",
+        "time-microscope",
+        "field-loom",
+        "sensor-observatory",
+        "metrics-lens"
+      ],
+      "sketches": {
+        "small": "firmware/gallery_small",
+        "large": "firmware/gallery_large"
+      },
+      "evidence": "projects/gallery-progress.json"
+    },
+    {
+      "id": "radio-weave",
+      "app_id": 264,
+      "version": "0.1.0",
+      "priority": 2,
+      "title": "Sensor-driven Radio Weave",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "roles": [
+        "canvas"
+      ],
+      "modes": [
+        "standalone",
+        "group"
+      ],
+      "sketches": {}
+    },
+    {
+      "id": "diagnostic",
+      "app_id": 1,
+      "version": "0.1.0",
+      "priority": 0,
+      "title": "Board diagnostics",
+      "status": "firmware-built",
+      "roles": [
+        "solo"
+      ],
+      "modes": [
+        "standalone"
+      ],
+      "sketches": {
+        "small": "firmware/identify_small",
+        "large": "firmware/identify_large"
+      }
+    },
+    {
+      "id": "phase-garden",
+      "app_id": 256,
+      "version": "0.3.2",
+      "priority": 1,
+      "title": "Phase garden installation",
+      "status": "firmware-development",
+      "roles": [
+        "world"
+      ],
+      "modes": [
+        "standalone",
+        "group"
+      ],
+      "scenes": [
+        "race",
+        "duet",
+        "repel",
+        "field",
+        "gravity"
+      ],
+      "max_group_devices": 16,
+      "sketches": {
+        "small": "firmware/phase_garden_small",
+        "large": "firmware/phase_garden_large"
+      },
+      "reason": "First complete tactile art installation and reusable group runtime.",
+      "interaction": "Turn controls rhythm or gravity mass; touch sculpts focus; press cycles scenes; hold and turn adjusts interaction; long press toggles participation in phase scenes.",
+      "foundation": "Normalized input, bounded physics, adaptive broadcast snapshots, radio material, persistent identities, recordings and immutable releases.",
+      "evidence": "projects/installation-progress.json"
+    },
+    {
+      "id": "time-microscope",
+      "app_id": 257,
+      "version": "0.1.0",
+      "priority": 3,
+      "title": "Time microscope",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "host_project": "gallery",
+      "roles": [
+        "timeline",
+        "lens"
+      ],
+      "modes": [
+        "standalone",
+        "group"
+      ],
+      "sketches": {},
+      "reason": "Most useful bridge from art to production: tactile exploration of recordings, traces, and service events.",
+      "interaction": "Turn scrubs local history; hold and turn changes window; touch seeks; click toggles live; long hold bookmarks.",
+      "foundation": "Fixed 600-sample local history with explicit validity and volatile bookmarks. Host dataset import and linked views remain future work."
+    },
+    {
+      "id": "polyrhythm",
+      "app_id": 258,
+      "version": "0.1.0",
+      "priority": 2,
+      "title": "Polyrhythm instrument",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "host_project": "gallery",
+      "roles": [
+        "sequencer"
+      ],
+      "modes": [
+        "standalone",
+        "paired",
+        "hosted"
+      ],
+      "sketches": {},
+      "reason": "Strongest immediate tactile instrument; clock synchronization and audio add a second milestone.",
+      "interaction": "Touch enables beats; turn rotates patterns or changes loop length. Each board owns one loop.",
+      "foundation": "Visual scheduled events, clock arrival estimates and pattern snapshots. Audio deferred by user."
+    },
+    {
+      "id": "art-duet",
+      "app_id": 259,
+      "version": "0.1.0",
+      "priority": 5,
+      "title": "Generative-art duet",
+      "status": "planned",
+      "roles": [
+        "canvas"
+      ],
+      "modes": [
+        "standalone",
+        "paired",
+        "hosted"
+      ],
+      "sketches": {},
+      "reason": "High artistic return with small seed/parameter messages; builds naturally on the phase garden runtime.",
+      "interaction": "Touch plants seeds; turn changes symmetry and mutation. Exchange rules and evolve related images.",
+      "foundation": "Versioned deterministic generators, presets, compact parameter exchange, gallery exports."
+    },
+    {
+      "id": "orbital-puzzle",
+      "app_id": 260,
+      "version": "0.1.0",
+      "priority": 4,
+      "title": "Orbital puzzle",
+      "status": "planned",
+      "roles": [
+        "orbit"
+      ],
+      "modes": [
+        "standalone",
+        "paired"
+      ],
+      "sketches": {},
+      "reason": "Excellent two-person interaction, after reliable events and ownership transfers are established.",
+      "interaction": "Rotate orbits and touch gates to transfer a particle between worlds.",
+      "foundation": "Acknowledged commands, duplicate suppression, authoritative ownership and recovery after a lost link."
+    },
+    {
+      "id": "fractal-lens",
+      "app_id": 261,
+      "version": "0.1.0",
+      "priority": 6,
+      "title": "Fractal lens",
+      "status": "planned",
+      "roles": [
+        "viewport",
+        "parameter"
+      ],
+      "modes": [
+        "standalone",
+        "paired",
+        "hosted"
+      ],
+      "sketches": {},
+      "reason": "Visually rich; deep zoom and image delivery need more compute and bandwidth than the earlier projects.",
+      "interaction": "Touch chooses the focal point; turn zooms; the other dial changes a mathematical parameter.",
+      "foundation": "Bounded local rendering plus optional host-computed tiles over a bulk transport."
+    },
+    {
+      "id": "field-loom",
+      "app_id": 265,
+      "version": "0.1.0",
+      "priority": 2,
+      "title": "Field Loom",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "host_project": "gallery",
+      "roles": ["canvas"],
+      "modes": ["standalone", "group"],
+      "sketches": {},
+      "interaction": "Turn changes flow; touch attracts particles locally and on other Loom screens; click reverses; hold pauses; hold and turn colors."
+    },
+    {
+      "id": "sensor-observatory",
+      "app_id": 266,
+      "version": "0.1.0",
+      "priority": 2,
+      "title": "Sensor Observatory",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "host_project": "gallery",
+      "roles": ["instrument"],
+      "modes": ["standalone", "group"],
+      "sketches": {},
+      "interaction": "Turn selects a real measurement; hold and turn changes window; click holds the view; long hold returns live."
+    },
+    {
+      "id": "metrics-lens",
+      "app_id": 267,
+      "version": "0.2.1",
+      "priority": 2,
+      "title": "Metrics Lens",
+      "status": "gallery-hardware-verified-human-review-pending",
+      "host_project": "gallery",
+      "roles": ["instrument"],
+      "modes": ["hosted"],
+      "sketches": {},
+      "interaction": "Turn selects a configured dashboard page or single metric; click switches paired gauges/trends; hold freezes host values; hold-turn or touch changes the time window.",
+      "foundation": "Exact host observations, bounded minute envelopes, authenticated loopback push API and USB presentation packets."
+    },
+    {
+      "id": "semantic-radio",
+      "app_id": 262,
+      "version": "0.1.0",
+      "priority": 7,
+      "title": "Semantic radio",
+      "status": "planned",
+      "roles": [
+        "navigator",
+        "preview"
+      ],
+      "modes": [
+        "standalone",
+        "paired",
+        "hosted"
+      ],
+      "sketches": {},
+      "reason": "Interesting production-facing interface, but archive/search integrations should follow a proven device runtime.",
+      "interaction": "Tune among clusters of notes, photos, or sounds; touch bookmarks a discovery.",
+      "foundation": "Service discovery, authenticated host APIs, cached previews and explicit offline browsing."
+    }
+  ]
+}

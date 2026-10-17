@@ -1,0 +1,101 @@
+{
+  "wire_version": 1,
+  "shell_app_id": 263,
+  "max_devices": 16,
+  "max_frame_bytes": 250,
+  "discovery": {
+    "kind": "HELLO",
+    "payload_bytes": 17,
+    "tag": "CGAL",
+    "schema_offset": 4,
+    "schema": 1,
+    "group_uint32_le_offset": 5,
+    "active_app_uint16_le_offset": 9,
+    "visit_start_tick_uint32_le_offset": 11,
+    "display_width_uint16_le_offset": 15
+  },
+  "admission": "Bind node ID, MAC and boot session. Reject active collisions, out-of-order discovery and future visit starts. Membership expires after five seconds without HELLO or validated application state.",
+  "snapshots": "Application wire ID and codec remain independent. Accept only the currently announced application and sender tick at or after its visit start. Strictly increasing uint16 sequences within a visit; replaceable state, fresh for 500 ms. Maximum current app payload is 24 bytes.",
+  "applications": {
+    "256": {
+      "schema": 2,
+      "bytes": 24,
+      "contract": "phase-garden-v2.json"
+    },
+    "258": {
+      "schema": 1,
+      "bytes": 8,
+      "layout": "schema:u8, length:u8 [4,32], rotation:u8 [0,length), muted:u8 [0,1], pattern:u32_le"
+    },
+    "264": {
+      "schema": 1,
+      "bytes": 7,
+      "layout": "schema:u8, source:u8 [signal=0,touch=1,motion=2], intensity:u16_le normalized, hue:u16_le normalized, frozen:u8 [0,1]"
+    },
+    "257": {
+      "schema": 1,
+      "bytes": 4,
+      "layout": "schema:u8=1, channel:u8 [0,4], window_index:u8 [0,5], held:u8 [0,1]",
+      "scope": "Local view announcement; no remote cursor mutation or history transfer"
+    },
+    "265": {
+      "schema": 1,
+      "bytes": 10,
+      "layout": "schema:u8=1, flags:u8 [bit0 touch, bit1 reverse, bit2 frozen; other bits zero], energy:u16_le normalized, hue:u16_le normalized, focus_x:u16_le normalized, focus_y:u16_le normalized",
+      "scope": "Fresh touch from matching Loom peers contributes a field attractor; particle arrays stay local"
+    },
+    "266": {
+      "schema": 1,
+      "bytes": 4,
+      "layout": "Same local-view announcement as app 257; separate app ID and persistence"
+    },
+    "267": {
+      "schema": 1,
+      "bytes": 4,
+      "contract": "metrics-v1.json",
+      "scope": "View settings only; private metric presentations arrive through the USB operator"
+    }
+  },
+  "clock": {
+    "kind": "CLOCK",
+    "payload_bytes": 9,
+    "layout": "schema:u8=1, beat_count:u32_le, beat_fraction:u16_le normalized, bpm_hundredths:u16_le [4000,24000]",
+    "leader": "Lowest present node ID across gallery apps",
+    "cadence_ms": 200,
+    "correction": "Initial remote acquisition; subsequent bounded rate correction at at most 0.25 beats/second with no backward stepping. Local holdover during loss. Arrival error does not establish audio-grade synchronization."
+  },
+  "tempo_action": {
+    "kind": "COMMAND",
+    "payload_bytes": 13,
+    "layout": "schema:u8=1, request_id:u32_le, bpm_hundredths:u16_le, leader_id:u16_le, expected_leader_boot_session:u32_le",
+    "ack": {
+      "kind": "ACK",
+      "payload_bytes": 12,
+      "layout": "schema:u8=1, request_id:u32_le, origin_id:u16_le, origin_boot_session:u32_le, accepted:u8"
+    },
+    "retry": "At most five attempts, 350 ms apart, same ID and payload. Coalesce newer desired tempo behind the in-flight action. Reject session mismatch, stale IDs or conflicting duplicate data. One retained receipt per admitted origin; duplicate setters do not reapply."
+  },
+  "scheduling": "One pending physical send; priority ACK, staggered discovery, tempo retry, jittered leader clock, jittered application snapshot deadline. Snapshots are limited to 20 Hz per node and approximately 120 per second over admitted membership; clock/discovery traffic is additional. Actual group RF load needs physical qualification.",
+  "settings": "Per-app namespace and CRC; shell brightness, participation, tempo and selected app stored separately. Explicit save for app parameters; selected app persists when chosen. Original standalone settings are untouched.",
+  "compatibility": "Gallery discovery is separate from standalone Phase Garden discovery. All participating boards need gallery firmware; standalone immutable releases remain available.",
+  "security": "Trusted unauthenticated art group. Identity binding and boot checks are not production authorization.",
+  "visit_renewal_ms": 86400000,
+  "radio_configuration": {
+    "profiles": [
+      "1-lr",
+      "6-lr",
+      "11-lr",
+      "1-standard",
+      "6-standard",
+      "11-standard"
+    ],
+    "power_cap_dbm": [
+      2,
+      19.5
+    ],
+    "power_step_dbm": 0.25,
+    "namespace": "cg-radio-v1",
+    "application": "Deferred until no physical transmission is outstanding; operator observes actual readiness/profile convergence after command acceptance.",
+    "probe": "Compare actual bidirectional snapshot rates and retain a sufficient candidate, otherwise restore initial profile/power."
+  }
+}

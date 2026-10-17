@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "plan": "docs/gallery-plan.md",
+  "release_target": "gallery 0.3.2",
+  "scope": "Seven-app gallery including the host-backed Metrics Lens; dedicated metrics plan and evidence track ingestion and service examples",
+  "status": "hardware-qualified-awaiting-human-review",
+  "milestones": [
+    {
+      "id": "design",
+      "status": "complete",
+      "evidence": [
+        "docs/gallery-plan.md"
+      ]
+    },
+    {
+      "id": "host-and-contracts",
+      "status": "implemented-and-verified",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {
+      "id": "garden-adapter",
+      "status": "implemented-and-verified",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {
+      "id": "polyrhythm",
+      "status": "implemented-and-verified",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {
+      "id": "radio-weave",
+      "status": "implemented-and-verified",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {
+      "id": "operator-and-guides",
+      "status": "implemented-and-verified",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {
+      "id": "gallery-0.1.2-hardware-qualification",
+      "status": "automated-checks-passed-human-review-pending",
+      "evidence": [
+        "projects/gallery-evidence.json"
+      ]
+    },
+    {"id":"time-microscope-local-history","status":"implemented-and-hardware-verified-human-review-pending","evidence":["projects/gallery-expansion-evidence.json"]},
+    {"id":"field-loom","status":"implemented-and-hardware-verified-human-review-pending","evidence":["projects/gallery-expansion-evidence.json"]},
+    {"id":"sensor-observatory","status":"implemented-and-hardware-verified-human-review-pending","evidence":["projects/gallery-expansion-evidence.json"]},
+    {"id":"six-app-hardware-qualification","status":"automated-checks-passed-human-review-pending","evidence":["projects/gallery-expansion-evidence.json"]},
+    {"id":"metrics-lens-and-seven-app-qualification","status":"automated-checks-passed-human-review-pending","evidence":["projects/metrics-evidence.json"]},
+    {"id":"grouped-metrics-dashboard","status":"targeted-hardware-checks-passed-human-review-pending","evidence":["projects/metrics-dashboard-evidence.json"]},
+    {"id":"host-wifi-and-disk-correction","status":"targeted-hardware-checks-passed-human-review-pending","evidence":["projects/host-metrics-correction-evidence.json"]}
+  ],
+  "queued_projects": [
+    {
+      "id": "gallery-native-device-commissioning",
+      "priority": 1.5,
+      "status": "planned"
+    },
+    {
+      "id": "time-microscope-host-import-and-linked-views",
+      "priority": 2,
+      "status": "planned"
+    },
+    {
+      "id": "orbital-puzzle",
+      "priority": 3,
+      "status": "planned"
+    },
+    {
+      "id": "art-duet",
+      "priority": 4,
+      "status": "planned"
+    },
+    {
+      "id": "external-sensor-adapters",
+      "priority": 5,
+      "status": "planned"
+    }
+  ],
+  "evidence_limits": [
+    "Two physical boards available",
+    "Human viewing required for perceived motion and usability",
+    "No production authorization or audio-grade timing claim"
+  ],
+  "evidence": "projects/gallery-evidence.json",
+  "expansion_evidence": "projects/gallery-expansion-evidence.json",
+  "metrics_evidence": "projects/metrics-evidence.json",
+  "metrics_dashboard_evidence": "projects/metrics-dashboard-evidence.json",
+  "host_metrics_correction_evidence": "projects/host-metrics-correction-evidence.json",
+  "audio": "deferred-by-user",
+  "user_guide": "docs/gallery-guide.md",
+  "deployed_releases": {
+    "crowpanel-small": "9fea523c3a4b9ce5ee1790676d38ab127f27f30982db5bc93d7c9ec8baaaaf4e",
+    "crowpanel-large": "87676a867ac49b9a6f74eacb749d221ba7984e79402e096d4b464b7a16c0bb15"
+  },
+  "radio_configuration": {
+    "profile": "11-standard",
+    "configured_power_cap_dbm": 8,
+    "minimum_observed_snapshot_rate_hz": 20,
+    "worst_arrival_error_ms": 17.2
+  },
+  "final_presentation": {
+    "crowpanel-large": "metrics-lens: NETWORK (RX, TX, host Wi-Fi RSSI)",
+    "crowpanel-small": "metrics-lens: SYSTEM (CPU busy, memory used, disk capacity used)"
+  }
+}
