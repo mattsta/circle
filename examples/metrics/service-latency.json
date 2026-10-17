@@ -1,0 +1,11 @@
+{
+  "id": "demo.service.latency",
+  "source": "synthetic-example",
+  "label": "DEMO LAT",
+  "unit": "ms",
+  "scale": 1,
+  "ttl_ms": 5000,
+  "low": "0",
+  "high": "1000",
+  "description": "Synthetic service latency for API testing; replace with your real adapter and a new metric ID."
+}

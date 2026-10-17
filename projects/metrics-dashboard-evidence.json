@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "release": "gallery 0.3.1",
+  "status": "targeted-hardware-qualified-human-review-pending",
+  "scope": "Grouped SYSTEM and NETWORK pages on both boards; generic single-metric layouts remain supported",
+  "software": {
+    "python_tests": 47,
+    "ruff": "passed",
+    "native_conformance": ".circle/runs/20261015T155028Z-wire-conformance-da03be1e/conformance.json",
+    "coverage": "Typed layout validation, packet goldens, shared network range, reordered configuration, paired chart commit, hold and expiry, circular text bounds at font size 2"
+  },
+  "builds": {
+    "crowpanel-small": ".circle/runs/20261015T154748Z-build-crowpanel-small-5055684d",
+    "crowpanel-large": ".circle/runs/20261015T154748Z-build-crowpanel-large-f8bb47dc"
+  },
+  "releases": {
+    "crowpanel-small": "0778d3a0e0027342ffbc11a804a77a7108b16c5ed6ec7bb26c8860bd2afbf5c1",
+    "crowpanel-large": "1dc17ccf35a049f4fb5694873f17fcbdaf776c9fe69ac692cb49eb919eccecb5"
+  },
+  "deployments": {
+    "crowpanel-small": ".circle/runs/20261015T155346Z-release-deploy-d08f61c3/deploy.json",
+    "crowpanel-large": ".circle/runs/20261015T155346Z-release-deploy-aa8c4672/deploy.json"
+  },
+  "prior_release_regression": {
+    "release": "gallery 0.3.0",
+    "evidence": "projects/metrics-evidence.json",
+    "scope": "All 49 gallery pairings qualified on the previous release; not repeated for this focused metrics presentation revision"
+  },
+  "hardware": {
+    "artifact": ".circle/runs/20261015T155404Z-metrics-gateway-cb2888e6/gateway.json",
+    "result": "passed",
+    "fresh_complete_page_window_combinations_each_board": [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],
+    "stale_after_delivery_stopped": true,
+    "completed_chart_bundles": 96,
+    "final_fps": {"crowpanel-small":24.8,"crowpanel-large":25.0},
+    "metric_packet_rejections_both": 0,
+    "queue_drops_both": 0,
+    "peer_rssi_valid_both": true,
+    "render_max_us": {"crowpanel-small":26203,"crowpanel-large":32800},
+    "input_max_interval_us": {"crowpanel-small":43000,"crowpanel-large":43000}
+  },
+  "running_example": {
+    "artifact": ".circle/runs/20261015T155520Z-metrics-gateway-3330628b/gateway.json",
+    "command": "uv run circle metrics serve --system --board all --select",
+    "status_at_handoff": "running",
+    "layout": "Built-in default grouping exercised without an explicit JSON layout",
+    "small": "SYSTEM: CPU and memory with disk usage",
+    "large": "NETWORK: RX and TX with peer RSSI",
+    "observed_both": "Two fresh visible values, two complete plots, valid peer RSSI, about 25 fps, zero metric rejections and queue drops",
+    "stop_command": "uv run circle metrics stop"
+  },
+  "human_review": "pending: physical readability and interaction feel",
+  "limits": [
+    "Peer RSSI measures ESP-NOW between boards, not host Wi-Fi or USB strength",
+    "Host metrics travel over USB; no metric values broadcast over the art radio",
+    "USB/session failure still stops the gateway; automatic independent reconnect remains queued",
+    "No new real service or broker API integration in this revision"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "plan": "docs/metrics-plan.md",
+  "release_target": "gallery 0.3.2",
+  "status": "implemented-and-hardware-qualified-human-review-pending",
+  "milestones": [
+    {"id":"typed-store-and-envelope-query","status":"implemented-and-verified"},
+    {"id":"authenticated-loopback-api-and-sdk","status":"implemented-and-verified"},
+    {"id":"localhost-system-example","status":"implemented-and-hardware-verified"},
+    {"id":"metrics-lens-and-usb-bridge","status":"implemented-and-hardware-verified"},
+    {"id":"software-and-hardware-qualification","status":"passed"},
+    {"id":"grouped-system-network-pages","status":"implemented-and-hardware-verified-human-review-pending"},
+    {"id":"host-wifi-and-apfs-percentage-correction","status":"implemented-and-hardware-verified-human-review-pending"},
+    {"id":"physical-usability","status":"pending"}
+  ],
+  "evidence": "projects/metrics-evidence.json",
+  "dashboard_evidence": "projects/metrics-dashboard-evidence.json",
+  "host_metrics_correction_evidence": "projects/host-metrics-correction-evidence.json",
+  "queued": ["Independent device supervision and bounded USB reconnect before unattended use", "Authenticated Wi-Fi transport", "Prometheus/OpenTelemetry/MQTT adapters", "Trading-session calendars and historical correction/backfill", "Durable alert inbox and explicit acknowledgement actions"],
+  "limits": ["Read-only observations; no broker connection or trading actions", "USB transport first", "Exact values on host; display is approximate", "32 host series; eight slots per board; 32-bin chart envelopes", "Rolling 24-hour chart is not a trading-session daily chart"]
+}

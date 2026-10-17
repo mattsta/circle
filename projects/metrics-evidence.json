@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "release": "gallery 0.3.0",
+  "status": "hardware-qualified-human-review-pending",
+  "plan": "docs/metrics-plan.md",
+  "guide": "docs/metrics-guide.md",
+  "software": {
+    "python_tests": 45,
+    "ruff": "passed",
+    "native_conformance": ".circle/runs/20261015T145406Z-wire-conformance-64dd6e96/conformance.json"
+  },
+  "builds": {
+    "crowpanel-small": ".circle/runs/20261015T144025Z-build-crowpanel-small-886ea02f",
+    "crowpanel-large": ".circle/runs/20261015T144026Z-build-crowpanel-large-7d18c062"
+  },
+  "releases": {
+    "crowpanel-small": "86724d731f1fdb518c687ce1c5fc215ad5030423de159a7ac4ba092e1ee763be",
+    "crowpanel-large": "77d3a4d21ad02c45d44133cc424e0d0bc6a81e2830333a36230233bf63ea56b1"
+  },
+  "deployments": {
+    "crowpanel-small": ".circle/runs/20261015T144314Z-release-deploy-b8f65d5b/deploy.json",
+    "crowpanel-large": ".circle/runs/20261015T144311Z-release-deploy-10626608/deploy.json"
+  },
+  "api_smoke": {
+    "gateway": ".circle/runs/20261015T143857Z-metrics-gateway-2cfce58b/gateway.json",
+    "scope": "90-second real system collector; authenticated CLI definitions, synthetic latency/P&L/alerts pushes and sparse rolling 24-hour query succeeded"
+  },
+  "operator_lifecycle": {
+    "artifact": ".circle/runs/20261015T144852Z-metrics-gateway-d4bb52e6/gateway.json",
+    "result": "Authenticated health and clean API stop succeeded"
+  },
+  "gallery_regression": {
+    "result": "passed",
+    "artifact": ".circle/runs/20261015T144536Z-gallery-qualification-cbf6b8d8/qualification.json",
+    "pairings": 49,
+    "replay": ".circle/runs/20261015T145014Z-gallery-replay-ceb02b50/replay.json",
+    "scope":"All seven apps, state isolation, settings, history, clock, outage/recovery and steady rendering. Whole-trace FPS minima include startup and explicit NVS saves; steady checks pass separately."
+  },
+  "system_hardware": {
+    "artifact": ".circle/runs/20261015T144338Z-metrics-gateway-b8a20145/gateway.json",
+    "result": "passed",
+    "fresh_complete_windows_both_boards": [0,1,2],
+    "stale_after_delivery_stopped": true,
+    "completed_selected_chart_bundles": 40,
+    "fps_both": 25,
+    "metric_packet_rejections_both": 0,
+    "queue_drops_both": 0,
+    "render_max_us": {"crowpanel-small":25338,"crowpanel-large":32248},
+    "input_max_interval_us": {"crowpanel-small":42000,"crowpanel-large":43000}
+  },
+  "human_review": "pending",
+  "service_layout_hardware": {
+    "artifact": ".circle/runs/20261015T145013Z-metrics-gateway-c5f48d21/gateway.json",
+    "result": "passed",
+    "sources": "Small: real CPU; large: explicitly synthetic P&L pushed via authenticated HTTP. Synthetic latency and alert-count feeds ingested and forwarded to their bound slots.",
+    "fresh_complete_windows_both_boards": [0,1,2],
+    "stale_after_delivery_stopped": true,
+    "completed_selected_chart_bundles": 54,
+    "fps_both": 25,
+    "metric_packet_rejections_both": 0,
+    "queue_drops_both": 0
+  },
+  "normal_operation_smoke": {
+    "artifact": ".circle/runs/20261015T145408Z-metrics-gateway-f421659e/gateway.json",
+    "result": "stopped normally after 12 seconds",
+    "scope": "Production bounded-journal path, 1 Hz telemetry, real system layout and read-only cached device inspection",
+    "completed_selected_chart_bundles":16
+  },
+  "running_example": {
+    "artifact": ".circle/runs/20261015T145545Z-metrics-gateway-b26fe0b3/gateway.json",
+    "status_at_handoff": "running",
+    "small": "Real system.cpu with memory/disk selectable",
+    "large": "Real system.net_rx with transmit/CPU/memory selectable",
+    "observed_both": "25 fps, fresh complete charts, zero metric rejections and queue drops",
+    "stop_command": "uv run circle metrics stop"
+  },
+  "limits": [
+    "Only two physical boards; larger deployments need load qualification",
+    "USB presentations; metric values are not broadcast to the art group",
+    "Exact scaled integer values on host; approximate floating/byte presentation on device",
+    "Synthetic service/P&L/alert examples are labeled DEMO; no real broker connection",
+    "Rolling 24 hours is not a trading-session daily chart",
+    "32 host metrics, eight slots per board and 32 min/max envelope bins",
+    "Physical readability, touch targeting and hold/window ergonomics require human review",
+    "USB/session failure currently stops the gateway; history survives; automatic per-device reconnect is queued"
+  ]
+}

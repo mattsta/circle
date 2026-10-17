@@ -1,0 +1,4 @@
+{
+  "crowpanel-small": ["system.cpu", "system.memory", "system.disk_capacity_used"],
+  "crowpanel-large": ["demo.pnl.usd", "demo.service.latency", "demo.alerts"]
+}

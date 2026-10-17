@@ -1,0 +1,18 @@
+{
+  "crowpanel-small": {
+    "metrics": ["system.cpu", "system.memory", "system.disk_capacity_used", "system.net_rx", "system.net_tx", "system.wifi_rssi"],
+    "pages": [
+      {"title":"SYSTEM","kind":"system","slots":[0,1,2]},
+      {"title":"NETWORK","kind":"network","slots":[3,4,5]}
+    ],
+    "initial_page": 0
+  },
+  "crowpanel-large": {
+    "metrics": ["system.cpu", "system.memory", "system.disk_capacity_used", "system.net_rx", "system.net_tx", "system.wifi_rssi"],
+    "pages": [
+      {"title":"SYSTEM","kind":"system","slots":[0,1,2]},
+      {"title":"NETWORK","kind":"network","slots":[3,4,5]}
+    ],
+    "initial_page": 1
+  }
+}

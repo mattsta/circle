@@ -1,0 +1,11 @@
+{
+  "id": "demo.alerts",
+  "source": "synthetic-example",
+  "label": "DEMO ALERT",
+  "unit": "cnt",
+  "scale": 0,
+  "ttl_ms": 30000,
+  "low": "0",
+  "high": "10",
+  "description": "Synthetic active-alert count; quality may be warning or critical. No acknowledgement side effect."
+}

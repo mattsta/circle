@@ -1,0 +1,9 @@
+{
+  "id": "demo.pnl.usd",
+  "source": "synthetic-example",
+  "label": "DEMO PNL",
+  "unit": "USD",
+  "scale": 2,
+  "ttl_ms": 10000,
+  "description": "Synthetic cumulative P&L gauge in USD; not a broker feed, not an amount to sum across observations."
+}

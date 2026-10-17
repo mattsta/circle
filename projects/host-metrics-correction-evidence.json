@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "release": "gallery 0.3.2",
+  "status": "targeted-hardware-verified-human-review-pending",
+  "reason": "User corrected RSSI scope to submitting host Wi-Fi and identified ambiguous/incorrect utilization percentages",
+  "source_observation": ".circle/private/host-metrics-observation.json",
+  "corrections": {
+    "disk": "Root volume percent was 1.4. Capacity minus available bytes gives 68.8 percent unavailable/used. New ID system.disk_capacity_used keeps semantics separate from old system.disk history.",
+    "labels": ["CPU BUSY", "MEM USED", "DISK USED"],
+    "wifi": "system.wifi_rssi from host CoreWLAN interface en0; measured -36 dBm in source observation. No peer-radio substitution, no SSID/BSSID collection. Missing/expired values explicit; hold captures auxiliary observations.",
+    "network_rates": "RX/TX remain aggregate host interface byte rates; RSSI is separately scoped to host Wi-Fi"
+  },
+  "software": {
+    "python_tests": 50,
+    "ruff": "passed",
+    "native_conformance": ".circle/runs/20261015T160938Z-wire-conformance-e9a6aadc/conformance.json",
+    "coverage": "APFS denominator regression, actual collector source mapping and rate interval, unavailable/zero Wi-Fi rejection, packet and renderer tests including explicit labels and missing/stale Wi-Fi text within circular screen bounds"
+  },
+  "builds": {
+    "crowpanel-small": ".circle/runs/20261015T160957Z-build-crowpanel-small-16547aea",
+    "crowpanel-large": ".circle/runs/20261015T160957Z-build-crowpanel-large-9c9d6b68"
+  },
+  "releases": {
+    "crowpanel-small": "9fea523c3a4b9ce5ee1790676d38ab127f27f30982db5bc93d7c9ec8baaaaf4e",
+    "crowpanel-large": "87676a867ac49b9a6f74eacb749d221ba7984e79402e096d4b464b7a16c0bb15"
+  },
+  "deployments": {
+    "crowpanel-small": ".circle/runs/20261015T161145Z-release-deploy-692fca16/deploy.json",
+    "crowpanel-large": ".circle/runs/20261015T161146Z-release-deploy-833c707b/deploy.json"
+  },
+  "hardware": {
+    "artifact": ".circle/runs/20261015T161201Z-metrics-gateway-f0078356/gateway.json",
+    "result": "passed",
+    "fresh_complete_page_window_combinations_each_board": [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],
+    "stale_after_delivery_stopped": true,
+    "final_host_wifi_value_both_dbm": -38,
+    "host_wifi_expired_on_stop_both": true,
+    "observed_system_auxiliary_disk_percent_both": 68.9,
+    "final_fps": {"crowpanel-small":24.9,"crowpanel-large":25.0},
+    "metric_packet_rejections_both": 0,
+    "queue_drops_both": 0,
+    "completed_chart_bundles": 92
+  },
+  "running_example": {
+    "artifact": ".circle/runs/20261015T161315Z-metrics-gateway-3dbb232e/gateway.json",
+    "status_at_handoff": "running",
+    "command": "uv run circle metrics serve --system --board all --select",
+    "small": "SYSTEM: CPU BUSY, MEM USED, DISK USED",
+    "large": "NETWORK: RX, TX, host WIFI dBm",
+    "live_device_snapshot": ".circle/host-metrics-live-check.json",
+    "stop_command": "uv run circle metrics stop"
+  },
+  "prior_evidence": "projects/metrics-dashboard-evidence.json",
+  "human_review": "pending"
+}

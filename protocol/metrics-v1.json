@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "gallery_application_id": 267,
+  "gallery_view_state": {
+    "bytes": 4,
+    "layout": "schema:u8=1, slot:u8 [0,7], window:u8 [0,2], gauge:u8 [0,1]",
+    "scope": "View announcement only; no measurement values or history broadcast over ESP-NOW"
+  },
+  "usb_transport": {
+    "envelope": "Existing @request:expected_boot_session ASCII console and correlated application ACK; same request ID on retry",
+    "max_command_characters": 90,
+    "metadata_command": "metric <82 lowercase hex characters>",
+    "chart_command": "mplot <74 lowercase hex characters>",
+    "page_command": "mpage <44 lowercase hex characters>",
+    "page_selection_command": "metric-page <index 0..3>"
+  },
+  "page_configuration": {
+    "bytes": 22,
+    "layout": "schema:u8=1, gateway_epoch:u32_le, page_index:u8, total_pages:u8 [0,4], kind:u8 (1=system,2=network), slot_count:u8, slots:3*u8, title:10 printable ASCII bytes zero-padded",
+    "rules": "Stage all pages for one epoch and total count, then commit atomically. Distinct referenced slots 0..7. System takes two or three percent slots with 0..100 bounds. Network takes two B/s slots and optional third host Wi-Fi RSSI slot in dBm (Gallery 0.3.2). Total zero clears to legacy cards. Reject conflicting duplicates. A new configuration epoch clears old slot data. ESP-NOW view state remains four bytes with the primary slot."
+  },
+  "paired_presentation": {
+    "rules": "Commit both visible plots together only when epoch, revision and window match; network ranges must also match. RX and TX use a shared range. Hold captures both values, the auxiliary observation and paired plots; TTL still advances. WIFI is the submitting host's Wi-Fi RSSI, not the boards' ESP-NOW signal. Missing and expired auxiliary signals are explicitly labeled."
+  },
+  "metadata": {
+    "bytes": 41,
+    "layout": "schema:u8=1, slot:u8, quality_flags:u8, precision:u8 [0,3], gateway_epoch:u32_le, presentation_revision:u32_le, ttl_ms:u16_le [1000,60000], source_age_ms:u16_le saturating, approximate_value:f32_le, range_low:f32_le, range_high:f32_le, label:10 printable ASCII bytes zero-padded, unit:3 printable ASCII bytes zero-padded",
+    "quality_flags": {"missing":0,"ok":1,"warning":3,"critical":5},
+    "rules": "Finite increasing range and finite value. Nonzero epoch/revision. Increasing revision within epoch using signed modular comparison. A new epoch clears prior charts. Source age is not reset by repeated source observations; elapsed board uptime continues aging the received value. Expiry latches until new metadata."
+  },
+  "chart_chunk": {
+    "bytes": 37,
+    "layout": "schema:u8=1, slot:u8, gateway_epoch:u32_le, presentation_revision:u32_le, window:u8 [0,2], chunk:u8 [0,3], valid_bin_mask:u8, range_low:f32_le, range_high:f32_le, eight pairs of min:u8/max:u8 normalized to range",
+    "rules": "Matches current slot metadata epoch/revision/range. Four chunks stage 32 min/max bins; commit only when all chunks arrive. Duplicate identical chunks are accepted; conflicting duplicates or mixed windows/epochs are rejected. Keep the previous complete plot and its own range until commit. No interpolation through empty bins."
+  },
+  "windows_ms": [60000,3600000,86400000],
+  "host_contract": {
+    "values": "Exact signed scaled integers, exposed as decimal strings; declared scale 0..6; absolute scaled value <=9000000000000000",
+    "definitions": "Immutable metric ID, source, unit, label, scale, TTL and optional range; changed semantics require a new ID",
+    "events": "Event-time ordering; identical latest sample is idempotent; old/conflicting data rejects the whole 1..32-sample batch",
+    "retention": "4096 raw samples and approximately 1441 minute envelopes per metric; 32 metrics; 64 MiB SQLite cap",
+    "api": "Authenticated loopback JSON HTTP, 32 KiB body cap, one second client socket timeout; exact values stay on the host",
+    "time": "24-hour query is rolling time, not an exchange trading session. Sparse history remains sparse."
+  },
+  "future_transport_budget": "Metadata plus Circle Wire overhead is 65 bytes; chart chunk plus overhead is 61 bytes, below 250. A future authenticated Wi-Fi adapter must be qualified separately; this does not enable metric broadcasts on the art group."
+}
