@@ -1,0 +1,2 @@
+# Keep uv's package cache inside this workspace as well as its virtual environment.
+cache-dir = ".circle/cache/uv"

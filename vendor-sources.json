@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "crowpanel-small",
+      "url": "https://github.com/Elecrow-RD/CrowPanel-1.28inch-HMI-ESP32-Rotary-Display-240-240-IPS-Round-Touch-Knob-Screen.git",
+      "ref": "refs/heads/master",
+      "revision": "63e407f67ceb4fafaa25cf48da5bf0c068c9e532",
+      "revision_note": "Resolved using git ls-remote; checkout must match this exact commit",
+      "library_path": "example/Arduino/libraries",
+      "observed_lvgl_version": "9.1.0",
+      "reusable_paths": [
+        "example/Arduino",
+        "example/Arduino/ui_project",
+        "example/esphome",
+        "factory_firmware",
+        "factory_soucecode",
+        "Eagle_SCH&PCB",
+        "Datasheet"
+      ],
+      "license_status": "Not yet audited; preserve all upstream notices and check individual bundled library licenses before redistributing"
+    },
+    {
+      "id": "crowpanel-large",
+      "url": "https://github.com/Elecrow-RD/CrowPanel-2.1inch-HMI-ESP32-Rotary-Display-480-480-IPS-Round-Touch-Knob-Screen.git",
+      "ref": "refs/heads/master",
+      "revision": "c47b481ac51e72558f34cc0e8bd247b7ea400ddd",
+      "revision_note": "Pinned upstream commit fetched and verified locally",
+      "library_path": "example/libraries",
+      "observed_lvgl_version": "8.3.6",
+      "reusable_paths": [
+        "example/RotaryScreen_2_1",
+        "example/ui_project",
+        "example/esphome",
+        "factory_firmware",
+        "factory_soucecode",
+        "Eagle_SCH&PCB",
+        "Datasheet"
+      ],
+      "license_status": "Not yet audited; preserve all upstream notices and check individual bundled library licenses before redistributing"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "bundles": [
+    {
+      "board": "crowpanel-small",
+      "upstream": "https://github.com/Elecrow-RD/CrowPanel-1.28inch-HMI-ESP32-Rotary-Display-240-240-IPS-Round-Touch-Knob-Screen.git",
+      "revision": "63e407f67ceb4fafaa25cf48da5bf0c068c9e532",
+      "library_path": "example/Arduino/libraries",
+      "components": [
+        {
+          "name": "Adafruit NeoPixel",
+          "version": "1.15.1",
+          "url": "https://github.com/adafruit/Adafruit_NeoPixel",
+          "license_declared": null,
+          "license_files": [
+            "example/Arduino/libraries/Adafruit_NeoPixel/COPYING"
+          ],
+          "path": "example/Arduino/libraries/Adafruit_NeoPixel"
+        },
+        {
+          "name": "LovyanGFX",
+          "version": "1.2.26",
+          "url": "https://github.com/lovyan03/LovyanGFX",
+          "license_declared": null,
+          "license_files": [
+            "example/Arduino/libraries/LovyanGFX/license.txt"
+          ],
+          "path": "example/Arduino/libraries/LovyanGFX"
+        },
+        {
+          "name": "lvgl",
+          "version": "9.1.0",
+          "url": "https://lvgl.io",
+          "license_declared": null,
+          "license_files": [],
+          "path": "example/Arduino/libraries/lvgl"
+        }
+      ],
+      "root_license_files": [],
+      "redistribution_review": "License evidence inventoried; review of bundled assets remains pending"
+    },
+    {
+      "board": "crowpanel-large",
+      "upstream": "https://github.com/Elecrow-RD/CrowPanel-2.1inch-HMI-ESP32-Rotary-Display-480-480-IPS-Round-Touch-Knob-Screen.git",
+      "revision": "c47b481ac51e72558f34cc0e8bd247b7ea400ddd",
+      "library_path": "example/libraries",
+      "components": [
+        {
+          "name": "Adafruit BusIO",
+          "version": "1.16.2",
+          "url": "https://github.com/adafruit/Adafruit_BusIO",
+          "license_declared": null,
+          "license_files": [
+            "example/libraries/Adafruit_BusIO/LICENSE"
+          ],
+          "path": "example/libraries/Adafruit_BusIO"
+        },
+        {
+          "name": "Adafruit CST8XX Library",
+          "version": "1.1.1",
+          "url": "https://github.com/adafruit/Adafruit_CST8XX_Library",
+          "license_declared": null,
+          "license_files": [],
+          "path": "example/libraries/Adafruit_CST8XX_Library"
+        },
+        {
+          "name": "Adafruit GFX Library",
+          "version": "1.11.11",
+          "url": "https://github.com/adafruit/Adafruit-GFX-Library",
+          "license_declared": null,
+          "license_files": [
+            "example/libraries/Adafruit_GFX_Library/license.txt"
+          ],
+          "path": "example/libraries/Adafruit_GFX_Library"
+        },
+        {
+          "name": "Adafruit SSD1306",
+          "version": "2.5.9",
+          "url": "https://github.com/adafruit/Adafruit_SSD1306",
+          "license_declared": null,
+          "license_files": [
+            "example/libraries/Adafruit_SSD1306/license.txt"
+          ],
+          "path": "example/libraries/Adafruit_SSD1306"
+        },
+        {
+          "name": "CIRCUITSTATE CST328 Library",
+          "version": "0.1",
+          "url": "https://github.com/CIRCUITSTATE/CSE_CST328",
+          "license_declared": null,
+          "license_files": [
+            "example/libraries/CIRCUITSTATE_CST328_Library/LICENSE"
+          ],
+          "path": "example/libraries/CIRCUITSTATE_CST328_Library"
+        },
+        {
+          "name": "GFX Library for Arduino",
+          "version": "1.3.1",
+          "url": "https://github.com/moononournation/Arduino_GFX",
+          "license_declared": null,
+          "license_files": [],
+          "path": "example/libraries/GFX_Library_for_Arduino"
+        },
+        {
+          "name": "PCF8574 library",
+          "version": "2.3.7",
+          "url": "https://www.mischianti.org/category/my-libraries/pcf8574/",
+          "license_declared": null,
+          "license_files": [
+            "example/libraries/PCF8574_library-master/LICENSE",
+            "example/libraries/PCF8574_library-master/LICENSE.md"
+          ],
+          "path": "example/libraries/PCF8574_library-master"
+        },
+        {
+          "name": "lvgl",
+          "version": "8.3.6",
+          "url": "https://lvgl.io",
+          "license_declared": null,
+          "license_files": [],
+          "path": "example/libraries/lvgl"
+        }
+      ],
+      "root_license_files": [],
+      "redistribution_review": "License evidence inventoried; review of bundled assets remains pending"
+    }
+  ]
+}

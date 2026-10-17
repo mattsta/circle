@@ -1,0 +1,34 @@
+[project]
+name = "circle"
+version = "0.1.0"
+description = "Project-local tooling for Elecrow circular touch and rotary devices"
+readme = "README.md"
+authors = [
+    { name = "Matt Stancliff", email = "matt@genges.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "esptool==5.5.0",
+    "pyserial==3.5",
+    "psutil==7.2.2",
+    "pyobjc-framework-CoreWLAN==12.2.2; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = ["ruff==0.16.5"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[project.scripts]
+circle = "circle.cli:main"
+circle-partition = "circle.toolchain:partition_main"
+circle-ctags = "circle.toolchain:ctags_main"
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.12.0"]
+build-backend = "uv_build"

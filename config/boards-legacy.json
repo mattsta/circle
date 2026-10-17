@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "artifacts": [
+    {
+      "inventory_id": "crowpanel-large",
+      "manufacturer": "Elecrow",
+      "model": "CrowPanel 2.1inch-HMI ESP32 Rotary Display",
+      "encoder_orientation": {
+        "clockwise_positive_decode_order": [
+          4,
+          42
+        ],
+        "basis": "User reported clockwise decreased values with decode order [42, 4]; order reversed in the large-board adapter",
+        "physical_recheck": "pending after deployment"
+      },
+      "display": {
+        "diagonal_inches": 2.1,
+        "width_px": 480,
+        "height_px": 480,
+        "shape": "round",
+        "driver_family": "ST7701",
+        "interface": "RGB with SPI initialization",
+        "specification_basis": "Manufacturer documentation; not queried from device"
+      },
+      "mcu_family": "ESP32-S3",
+      "inputs": [
+        "capacitive touch",
+        "rotary encoder",
+        "encoder press"
+      ],
+      "usb_serial": "UNREGISTERED",
+      "sources": [
+        "https://www.elecrow.com/wiki/CrowPanel_2.1inch-HMI_ESP32_Rotary_Display_480_IPS_Round_Touch_Knob_Screen.html",
+        "https://www.elecrow.com/wiki/2.1_Arduino_LVGL_Rotary_Guide.html"
+      ],
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "memory_specification_basis": "Manufacturer model documentation; not yet queried from chip",
+      "vendor_source_id": "crowpanel-large"
+    },
+    {
+      "inventory_id": "crowpanel-small",
+      "manufacturer": "Elecrow",
+      "model": "CrowPanel 1.28inch-HMI ESP32 Rotary Display",
+      "display": {
+        "diagonal_inches": 1.28,
+        "width_px": 240,
+        "height_px": 240,
+        "shape": "round",
+        "driver_family": "GC9A01",
+        "interface": "SPI",
+        "specification_basis": "Manufacturer documentation; not queried from device"
+      },
+      "mcu_family": "ESP32-S3",
+      "touch_controller": "CST816D",
+      "inputs": [
+        "capacitive touch",
+        "rotary encoder",
+        "encoder press"
+      ],
+      "usb_serial": "UNREGISTERED",
+      "display_power_enable_gpios": [
+        1,
+        2
+      ],
+      "display_power_enable_level": "HIGH",
+      "display_power_basis": "Pinned vendor RotaryScreen_1_28 setup explicitly enables both rails before gfx.init",
+      "sources": [
+        "https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display.html",
+        "https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display_Arduino_lesson1.html"
+      ],
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "memory_specification_basis": "Manufacturer model documentation; not yet queried from chip",
+      "vendor_source_id": "crowpanel-small"
+    }
+  ]
+}
