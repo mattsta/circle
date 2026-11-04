@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "plan": "docs/installation-plan.md",
+  "plan": "docs/architecture.md",
   "release_target": "phase-garden 0.3.2",
   "user_guide": "docs/phase-garden-guide.md",
   "latest_animation_evidence": "projects/animation-evidence.json",

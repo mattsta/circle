@@ -3,7 +3,7 @@
   "release": "gallery 0.2.0",
   "status": "hardware-qualified-awaiting-human-review",
   "applications_added": ["time-microscope", "field-loom", "sensor-observatory"],
-  "plan": "docs/gallery-plan.md",
+  "plan": "docs/architecture.md",
   "guide": "docs/gallery-guide.md",
   "software_checks": {
     "status": "passed",

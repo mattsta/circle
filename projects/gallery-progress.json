@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "plan": "docs/gallery-plan.md",
+  "plan": "docs/architecture.md",
   "release_target": "gallery 0.3.2",
   "scope": "Seven-app gallery including the host-backed Metrics Lens; dedicated metrics plan and evidence track ingestion and service examples",
   "status": "hardware-qualified-awaiting-human-review",
@@ -9,7 +9,7 @@
       "id": "design",
       "status": "complete",
       "evidence": [
-        "docs/gallery-plan.md"
+        "docs/architecture.md"
       ]
     },
     {

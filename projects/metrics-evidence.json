@@ -2,7 +2,7 @@
   "schema_version": 1,
   "release": "gallery 0.3.0",
   "status": "hardware-qualified-human-review-pending",
-  "plan": "docs/metrics-plan.md",
+  "plan": "docs/architecture.md",
   "guide": "docs/metrics-guide.md",
   "software": {
     "python_tests": 45,

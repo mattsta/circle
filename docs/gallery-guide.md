@@ -96,9 +96,8 @@ overwritten, HISTORY EXPIRED appears and the view clamps to the oldest available
 click for live or scrub to choose another time. Bookmarks expire with their samples.
 
 History and bookmarks are bounded, volatile RAM: switching apps retains them, rebooting
-clears them. Save Settings retains channel/window, and starts live on reboot. This release
-does not import host recordings or remotely scrub another dial. The serial recording/replay
-commands remain available independently.
+clears them. Save Settings retains channel/window, and starts live on reboot. History is
+local to each board. Use the serial recording/replay commands for host-side analysis.
 
 ## Field Loom
 
@@ -184,13 +183,11 @@ both directions and retains a candidate with sufficient delivery, or restores th
 configuration if none qualifies. These are configured power caps, not measured radiated
 power. Keep the boards still during comparison. Profiles and power caps are retained in
 their own namespace. Repeat the comparison when the placement or installation changes;
-the selected profile still needs the full application/recovery qualification.
+check interactions and recovery after selecting a profile.
 
 The devices need power, but no router or host to play. Gallery discovery requires gallery
 firmware on participating boards. Switching back to standalone firmware uses the existing
 content-addressed release deployment workflow, with a full recovery backup before flashing.
-Applications in this release are compiled into the gallery host. Selecting them is instant;
+Applications are compiled into the gallery host. Selecting them is instant;
 installing new application code still requires rebuilding and deploying the host firmware.
-The [persistent project plan](gallery-plan.md) defines later applications and acceptance
-criteria; [progress](../projects/gallery-progress.json) distinguishes built features from
-queued work and human checks.
+See [architecture](architecture.md) for state ownership, radio discovery and persistence.

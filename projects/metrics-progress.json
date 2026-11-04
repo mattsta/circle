@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "plan": "docs/metrics-plan.md",
+  "plan": "docs/architecture.md",
   "release_target": "gallery 0.3.2",
   "status": "implemented-and-hardware-qualified-human-review-pending",
   "milestones": [

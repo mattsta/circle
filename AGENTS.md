@@ -1,5 +1,15 @@
 # Project commands
 
+## Documentation
+
+Write README and docs for people using or changing Circle: explain behavior, controls,
+setup, commands, troubleshooting and architecture. Keep prose about the current software.
+Do not add release audits, milestone tables, completion reports, evidence summaries,
+recovered-history narratives or future-work queues to reader documentation. Describe a
+limitation where it changes a user's next action, with a concrete workaround when available.
+Keep development records in the existing machine-readable project files. Do not add
+licensing commentary or license files unless the user requests them.
+
 ## Git discipline
 
 Commit every completed, logically atomic change before starting the next change or

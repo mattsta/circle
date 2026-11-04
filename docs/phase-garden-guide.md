@@ -1,5 +1,9 @@
 # Phase Garden guide
 
+This guide covers the standalone `phase-garden` firmware. For Phase Garden inside the
+seven-app gallery, use the [gallery guide](gallery-guide.md). The `circle installation`
+commands below target standalone firmware; gallery firmware uses `circle gallery` commands.
+
 Each dial controls its own living world. The devices exchange rhythm, touch-focus and
 interaction controls over their own radio network. They can respond to one another while
 showing different scenes. A computer is only needed for deployment and operator commands.
@@ -88,8 +92,7 @@ uv run circle installation mode duet --board small
 ```
 
 The group supports up to 16 logical devices, with unique IDs and stable identity colors.
-Two physical boards have been tested; larger groups have host simulation coverage and
-still need physical radio/load testing.
+Use the host group simulator to exercise larger groups before adding physical boards.
 
 ## Read the status
 
@@ -132,7 +135,5 @@ or shielding. Calibration needs at least 20 samples and 6 dB of variation in ten
 an insufficient collection keeps the previous mode and limits. Save afterward to retain
 an accepted calibration. CSI is a separate experiment and is not a gesture control.
 
-The [installation plan](installation-plan.md) covers expansion and acceptance criteria.
-The [animation design](animation-design.md) explains how continuous motion is implemented
-and tested. The [release evidence](../projects/installation-evidence.json) records what
-has been verified on the physical devices.
+See [architecture](architecture.md) for the runtime and radio behavior, and
+[animation design](animation-design.md) for continuous motion and shape geometry.

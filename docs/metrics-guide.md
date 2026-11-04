@@ -192,23 +192,20 @@ Bodies are capped at 32 KiB. Registry capacity is 32 metrics; each board binds e
 Raw history is capped at 4096 points per metric, with one day of minute envelopes and a
 64 MiB SQLite cap. A full/unavailable store does not acknowledge a successful batch.
 Normal operation records device telemetry at 1 Hz and caps each command/telemetry journal
-at two 8 MiB segments. Verification uses a finite 20 Hz trace. Evidence directories remain
-separate per run; immutable releases and backups are never deleted by the gateway.
+at two 8 MiB segments. Verification uses a finite 20 Hz trace. Recordings remain
+separate per run; firmware releases and backups are never deleted by the gateway.
 
-## Verification and expansion
+## Check the feed and reconnect
 
 ```sh
 uv run circle metrics serve --system --board all --select --seconds 45 --verify
 ```
 
-Verification cycles both pages through all three windows, observes both fresh values and
-complete paired charts and then stops
-delivery long enough to check stale indicators. It changes view windows and retains a
-receipt and device trace under `.circle/runs`. Human review still covers physical controls,
-readability, scale clarity and perceived animation. The [architecture plan](metrics-plan.md)
-tracks future authenticated Wi-Fi, service adapters, calendars, backfill and alert actions.
-No launch agent, autostart service or credential-bearing broker connector is installed.
-In this first adapter, USB disconnect/reboot or an unacknowledged device command stops the
-gateway with a failure receipt. Stored history survives; restart the same named serve
-command after reconnecting. Independent device supervision/automatic reconnect is queued
-before unattended deployment. The artwork on a still-powered board remains navigable.
+Verification cycles both pages through all three windows, checks fresh values and
+complete paired charts, then pauses delivery to check stale indicators. It changes view
+windows and saves a receipt and device trace under `.circle/runs`.
+
+A USB disconnect, board reboot, or unacknowledged device command stops the gateway.
+Stored history survives. Reconnect the board and rerun `metrics serve`; the gateway does
+not reconnect automatically. A powered board's gallery remains navigable while the host
+is disconnected. See [architecture](architecture.md) for the ingestion and display path.

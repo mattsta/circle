@@ -3,7 +3,7 @@
   "project": "gallery",
   "version": "0.1.2",
   "date": "2026-10-14",
-  "plan": "docs/gallery-plan.md",
+  "plan": "docs/architecture.md",
   "guide": "docs/gallery-guide.md",
   "registry": "projects/gallery-apps.json",
   "wire_contract": "protocol/gallery-v1.json",
