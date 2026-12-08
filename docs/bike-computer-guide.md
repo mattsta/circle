@@ -71,10 +71,25 @@ The reed switch supplies pedal turns and their timing. Cadence uses the time
 between closures. Bounce is filtered by accepting at most one closure per 200 ms.
 Cadence drops to zero when the last closure is at least four seconds old.
 
-**Meters / Turn** sets the virtual distance scale. To match the bike's original
-display, divide a reference distance in meters by the number of pedal turns it
-took to reach it. With a scale of 5 m per turn, 60 RPM shows 18 km/h and 1,000
-turns show 5 km. Without a scale the display uses RPM and pedal turns.
+**Meters / Turn** sets the virtual distance scale in 0.1 m steps. Set it in
+**Setup** before starting a ride. Without a scale the display uses RPM and pedal
+turns. There are two ways to choose a scale:
+
+- **Match the original console.** Record the change in its trip distance and
+  count full pedal turns over the same interval. Cover enough turns for the
+  distance display to advance by several increments, since its rounding can
+  dominate a short test. Divide the distance change in meters by the number of
+  turns. For example, 2.50 km over 500 turns gives 5.0 m per turn. Repeat at a
+  different steady cadence if you want to check whether one scale fits both runs.
+- **Choose a virtual wheel and gear.** Multiply the chosen wheel circumference
+  by the number of virtual wheel revolutions per pedal revolution. A flywheel
+  diameter and its drive ratio give the distance traveled by a point on its
+  rim per pedal turn. Use that distance if you want the display to represent
+  the flywheel. The pedal's orbit diameter gives the pedal's own path length.
+
+The same scale drives both readings. At 5.0 m per turn, 60 RPM shows 18 km/h
+and 1,000 turns show 5 km. With Demo selected and **Meters / Turn** left unset,
+the demo uses this scale for its synthetic pulses.
 
 The displayed active-calorie estimate uses `(MET − 1) × 0.0175 × rider kg × pedaling minutes`.
 Light, Moderate and Hard use 4.0, 6.8 and 8.0 MET respectively,
