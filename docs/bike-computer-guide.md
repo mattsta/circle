@@ -38,12 +38,12 @@ ring and keeps counting after you reach it. Set any goal to zero to turn it off.
 Disconnect the reed switch from the original bike console. Use a continuity meter
 to confirm the two wires are an isolated, normally open contact that closes once
 per full pedal turn. With the CrowPanel powered off, connect those two wires to
-**SCL** and **GND** on the external I²C connector. SCL is GPIO39 on the MCU side
-of the level shifter. On the Elecrow V1.0 schematic, this is connector `J36`,
-pin 1 for SCL and pin 4, 5, or 6 for ground. Leave the power pin open. Verify the
+**RX** and **GND** on the external UART connector. RX is GPIO44 on the MCU side
+of the level shifter. On the Elecrow V1.0 schematic, this is connector `J34`,
+pin 1 for RX and pin 4 for ground. Leave **TX** and **5V** open. Verify the
 connector orientation against your board revision before connecting it. The
 [Elecrow board documentation](https://elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display.html)
-links to the schematic.
+links to the schematic. Use the native USB port for the Circle console and updates.
 
 - **Wired** reads the switch on the display at the handlebars.
 - **Send** reads the same switch wiring on a second small CrowPanel and publishes

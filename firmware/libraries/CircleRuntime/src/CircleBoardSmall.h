@@ -30,6 +30,7 @@ public:
 Display screen;
 lgfx::LGFX_Sprite canvas(&screen);
 #if defined(CIRCLE_BIKE)
+constexpr uint8_t BikeReedPin = 44; // RX on the external UART connector. Serial uses native USB.
 circle::bike::Runtime bikeComputer;
 #elif defined(CIRCLE_GALLERY)
 circle::gallery::Runtime garden(2);
@@ -58,7 +59,7 @@ void setup() {
   if (!canvas.createSprite(240,240)) { Serial.println("{\"error\":\"canvas allocation failed\"}"); while(true) delay(1000); }
   ledcSetup(0,5000,8); ledcAttachPin(46,0); ledcWrite(0,150);
 #ifdef CIRCLE_BIKE
-  bikeComputer.begin();
+  bikeComputer.begin(BikeReedPin);
 #else
   Wire1.begin(6,7); Wire1.setTimeOut(10);
   pinMode(5,OUTPUT); digitalWrite(5,HIGH); delay(1); digitalWrite(5,LOW); delay(1);

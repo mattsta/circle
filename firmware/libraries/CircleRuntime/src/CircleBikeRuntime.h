@@ -36,7 +36,7 @@ private:
 
 class Runtime {
 public:
-  void begin() {
+  void begin(uint8_t reedPin) {
     const char* key = "settings";
     if (prefs_.begin("circle-bike-v1", false) && prefs_.getBytesLength(key) == sizeof(settings_.values)) {
       Settings saved;
@@ -46,7 +46,7 @@ public:
         }
       }
     }
-    reed_.begin(39); // External I2C SCL on the CrowPanel 1.28, separate from the touch bus.
+    reed_.begin(reedPin);
     setSource();
   }
 
