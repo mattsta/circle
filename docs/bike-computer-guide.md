@@ -1,0 +1,85 @@
+# Exercise bike computer
+
+Bike Computer is standalone firmware for the 240 × 240 CrowPanel `small` display. It
+expects one normally open reed-switch closure for each complete pedal revolution.
+
+## Install and try it
+
+```sh
+uv run circle project build bike-computer --board my-dial
+```
+
+Use the build directory printed by this command in the
+[release and deployment sequence](../README.md#build-and-review-the-deployment).
+Replace `my-dial` with your registered small display. To try the interface before
+wiring the bike, hold the dial to open **Setup**, set **Input** to **Demo**, exit
+Setup, and click to start. Demo cycles through three cadences and a rest period.
+
+Turn the dial to browse four pages. Click to start, pause, or resume. Hold to
+open Setup, which pauses a running ride. In Setup, turn to browse, click a field
+to edit it, turn to change its value, and click again to save. Hold to cancel an
+edit or leave Setup. Open **Reset Ride** to clear the ride before changing the
+input, distance scale, rider mass, or effort. Settings survive a reboot. Ride
+totals and sparklines are kept in RAM.
+
+| Page | What it shows |
+| --- | --- |
+| Time | Elapsed time while the ride is running, excluding manual pauses. A time goal adds a countdown. |
+| Speed | Pedal RPM or virtual km/h after setting **Meters / Turn**. **Target Cadence** and **Band Half Width** show below, in-range, or above pace. A target of 80 and half width of 10 gives a 70–90 RPM band. |
+| Distance | Pedal turns or virtual kilometers after calibration. A distance goal adds remaining kilometers. |
+| Calories | Estimated active kilocalories after entering **Rider Mass** and **Effort**. A calorie goal adds a remaining estimate. |
+
+Speed, calibrated distance, and calories show roughly the last two minutes of a
+ride. Distance and calorie charts show cumulative totals. A goal adds a progress
+ring and keeps counting after you reach it. Set any goal to zero to turn it off.
+
+## Connect the reed switch
+
+Disconnect the reed switch from the original bike console. Use a continuity meter
+to confirm the two wires are an isolated, normally open contact that closes once
+per full pedal turn. With the CrowPanel powered off, connect those two wires to
+**SCL** and **GND** on the external I²C connector. SCL is GPIO39 on the MCU side
+of the level shifter. On the Elecrow V1.0 schematic, this is connector `J36`,
+pin 1 for SCL and pin 4, 5, or 6 for ground. Leave the power pin open. Verify the
+connector orientation against your board revision before connecting it. The
+[Elecrow board documentation](https://elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display.html)
+links to the schematic.
+
+- **Wired** reads the switch on the display at the handlebars.
+- **Send** reads the same switch wiring on a second small CrowPanel and publishes
+  the turn counts on ESP-NOW channel 6. Set the handlebar display to **Remote**.
+  Run one sender nearby when starting Remote mode. The display follows the first
+  sender it hears until you re-enter Remote mode or reboot the display.
+
+In Remote mode, missing reports show **Sensor Lost**. If the sender stays powered
+and the ride keeps running, later reports recover cumulative turns after a gap.
+After a sender restart, the display shows **Sensor Reset** and uses the first
+new report as the baseline. For the most repeatable totals, start or resume a
+remote ride before pedaling so the first report establishes the baseline.
+
+To compare the detected count with the bike, turn the pedals 20 times and check
+the change in `source_turns` using the USB console. At a steady one turn per second,
+the Speed page should read around 60 RPM after two turns.
+
+```sh
+uv run circle monitor --board my-dial --seconds 30
+```
+
+## Set distance and calorie estimates
+
+The reed switch supplies pedal turns and their timing. Cadence uses the time
+between closures. Bounce is filtered by accepting at most one closure per 200 ms.
+Cadence drops to zero when the last closure is at least four seconds old.
+
+**Meters / Turn** sets the virtual distance scale. To match the bike's original
+display, divide a reference distance in meters by the number of pedal turns it
+took to reach it. With a scale of 5 m per turn, 60 RPM shows 18 km/h and 1,000
+turns show 5 km. Without a scale the display uses RPM and pedal turns.
+
+The displayed active-calorie estimate uses `(MET − 1) × 0.0175 × rider kg × pedaling minutes`.
+Light, Moderate and Hard use 4.0, 6.8 and 8.0 MET respectively,
+based on reference entries in the [2024 Compendium’s stationary bicycling table](https://pacompendium.com/bicycling/).
+Only consecutive turns up to four seconds apart contribute pedaling time. Choose
+effort based on the ride's resistance and exertion. A cadence-only sensor cannot
+measure the force on the pedals, so two rides at the same cadence and selected
+effort give the same estimate regardless of the bike's resistance setting.

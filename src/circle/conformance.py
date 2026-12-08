@@ -1,6 +1,7 @@
 """Compare independently compiled firmware and Python wire implementations."""
 
 import shutil
+import struct
 from pathlib import Path
 
 from circle.garden import Garden
@@ -79,6 +80,7 @@ def check(root: Path) -> Path:
 #include <CircleConsole.h>
 #include <CircleGardenSettings.h>
 #include <CircleRadioMetadata.h>
+#include <bike_conformance.h>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -432,6 +434,7 @@ int main() {
   if(dashboard.ingest(badUnit,41,20000))return 123;
   dashboard.selectPage(0);circle::metrics::render(probe,dashboard,0xFD20,20000);
   if(!probe.fits())return 124;
+  bikeChecks();
   return 0;
 }
 """)
@@ -466,6 +469,8 @@ int main() {
             "-Werror",
             "-I",
             str(root / "firmware" / "libraries" / "CircleRuntime" / "src"),
+            "-I",
+            str(root / "tests"),
             str(source),
             "-o",
             str(binary),
@@ -482,6 +487,10 @@ int main() {
     expected += "\n" + LoomControl(touching=True, reverse=True, frozen=True).encode().hex()
     expected += "\n" + metric_meta.hex() + "\n" + metric_charts[0].hex()
     expected += "\n" + dashboard_pages[0].hex()
+    bike_wire = Frame(
+        Kind.STATE, 268, 2, 17, 65535, 0xFFFFFFF0, struct.pack("<BIIHH", 1, 2, 1000, 50, 1000)
+    ).encode()
+    expected += "\n" + bike_wire.hex()
     if actual != expected:
         raise RuntimeError(f"Firmware/host wire mismatch: {actual} != {expected}")
     write_json(
@@ -490,6 +499,7 @@ int main() {
             "status": "passed",
             "wire_hex": wire_hex,
             "garden_state_hex": expected.splitlines()[1],
+            "bike_state_hex": bike_wire.hex(),
             "implementations": ["Python", "C++11"],
             "animation_checks": [
                 "Contour vertices move less than half a logical pixel across forward and reverse phase wraps",

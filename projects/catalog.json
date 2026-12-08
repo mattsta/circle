@@ -2,6 +2,19 @@
   "schema_version": 1,
   "projects": [
     {
+      "id": "bike-computer",
+      "app_id": 268,
+      "version": "0.1.0",
+      "priority": 2,
+      "title": "Exercise bike computer",
+      "status": "firmware-development",
+      "roles": ["display", "reed-sender"],
+      "modes": ["wired", "remote", "send", "demo"],
+      "sketches": {
+        "small": "firmware/bike_computer_small"
+      }
+    },
+    {
       "id": "gallery",
       "app_id": 263,
       "version": "0.3.2",

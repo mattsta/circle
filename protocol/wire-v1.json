@@ -23,7 +23,8 @@
   "kinds": {"1":"HELLO","2":"INPUT","3":"STATE","4":"COMMAND","5":"ACK","6":"CLOCK","7":"HEARTBEAT","8":"ERROR"},
   "payloads": {
     "ACK": {"struct":"<IH","fields":["acknowledged_stream_session","acknowledged_sequence"]},
-    "phase-garden/STATE/v1": {"app_id":256,"struct":"<BIHHHH","fields":["schema_version=1","seed_u32","phase_turns_u16","frequency_millihz_u16","coupling_millihz_u16","pulse_u16"],"bytes":13,"frame_bytes":37}
+    "phase-garden/STATE/v1": {"app_id":256,"struct":"<BIHHHH","fields":["schema_version=1","seed_u32","phase_turns_u16","frequency_millihz_u16","coupling_millihz_u16","pulse_u16"],"bytes":13,"frame_bytes":37},
+    "bike-computer/STATE/v1": {"app_id":268,"struct":"<BIIHH","fields":["schema_version=1","revolutions_u32","pedaling_ms_u32","last_pulse_age_ms_u16","last_period_ms_u16"],"bytes":13,"frame_bytes":37,"semantics":"Replaceable counters since the sender stream began or earlier. Differences are modulo 2^32. Pedaling time sums completed periods of 200 through 4000 ms. Age saturates at 65535 (also used before the first pulse). A zero period means cadence is unknown. The header tick is the sender's monotonic sample time. No ACK is required."}
   },
   "serial": {"encoding":"COBS","delimiter":0,"maximum_encoded_frame_with_delimiter":252},
   "transport_contract": "One complete frame per ESP-NOW or UDP datagram; serial adds COBS and a zero delimiter. No implicit fragmentation.",

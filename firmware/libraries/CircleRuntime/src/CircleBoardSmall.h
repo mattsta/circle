@@ -2,13 +2,17 @@
 #define LGFX_USE_V1
 #include <Wire.h>
 #include <LovyanGFX.hpp>
-#ifdef CIRCLE_GALLERY
+#if defined(CIRCLE_BIKE)
+#include <CircleBikeRuntime.h>
+#elif defined(CIRCLE_GALLERY)
 #include <CircleGalleryRuntime.h>
 #else
 #include <CircleGardenRuntime.h>
 #endif
 #include <CircleGardenInputs.h>
+#ifndef CIRCLE_BIKE
 #include <Adafruit_NeoPixel.h>
+#endif
 
 class Display : public lgfx::LGFX_Device {
   lgfx::Bus_SPI bus;
@@ -25,14 +29,18 @@ public:
 };
 Display screen;
 lgfx::LGFX_Sprite canvas(&screen);
-#ifdef CIRCLE_GALLERY
+#if defined(CIRCLE_BIKE)
+circle::bike::Runtime bikeComputer;
+#elif defined(CIRCLE_GALLERY)
 circle::gallery::Runtime garden(2);
 #else
 circle::garden::Runtime garden(2);
 #endif
 circle::garden::Encoder encoder;
+#ifndef CIRCLE_BIKE
 Adafruit_NeoPixel ambientLeds(5,48,NEO_GRB+NEO_KHZ800);
 bool touchReady=false;
+#endif
 void IRAM_ATTR encoderEdge();
 void setup();
 void loop();
@@ -49,6 +57,9 @@ void setup() {
   screen.init(); canvas.setColorDepth(16);
   if (!canvas.createSprite(240,240)) { Serial.println("{\"error\":\"canvas allocation failed\"}"); while(true) delay(1000); }
   ledcSetup(0,5000,8); ledcAttachPin(46,0); ledcWrite(0,150);
+#ifdef CIRCLE_BIKE
+  bikeComputer.begin();
+#else
   Wire1.begin(6,7); Wire1.setTimeOut(10);
   pinMode(5,OUTPUT); digitalWrite(5,HIGH); delay(1); digitalWrite(5,LOW); delay(1);
   pinMode(13,OUTPUT); digitalWrite(13,LOW); delay(10); digitalWrite(13,HIGH); delay(300);
@@ -56,9 +67,23 @@ void setup() {
   touchReady=circle::garden::touchPresent(Wire1);
   garden.begin();
   ambientLeds.begin(); ambientLeds.clear(); ambientLeds.show();
+#endif
 }
 void loop() {
   uint32_t now=millis();
+#ifdef CIRCLE_BIKE
+  static uint32_t frameTime=0;
+  bikeComputer.press(!digitalRead(41), now);
+  bikeComputer.rotate(encoder.consume());
+  bikeComputer.tick(now);
+  if (uint32_t(now-frameTime)>=40) {
+    frameTime=now;
+    bikeComputer.render(canvas, now);
+    canvas.pushSprite(0,0);
+  }
+  bikeComputer.report(now);
+  delay(1);
+#else
   static uint32_t inputTime=0,frameTime=0,ledTime=0;
   if (uint32_t(now-inputTime)>=15) {
     inputTime=now;
@@ -82,4 +107,5 @@ void loop() {
     ambientLeds.show();
   }
   garden.report(240,touchReady); delay(1);
+#endif
 }

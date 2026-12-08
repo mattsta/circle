@@ -27,6 +27,10 @@ The first six run without a computer once installed. Metrics Lens needs the host
 for fresh data. One display works on its own; a second adds shared interactions. The
 [gallery guide](docs/gallery-guide.md) explains controls, settings, and each app's limits.
 
+The small display can also run the standalone [exercise bike computer](docs/bike-computer-guide.md).
+It tracks time, cadence, virtual speed and distance, and estimated active calories from
+a wired reed switch or a second display sending pedal turns over ESP-NOW.
+
 ## Try it without hardware
 
 Install `uv` and Git, clone this repository, and open a terminal in its root directory.
