@@ -123,8 +123,8 @@ public:
     }
   }
 
-  void report(uint32_t now) {
-    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 352) return;
+  void report(uint32_t now, const char* lightStatus, const char* lightPinCheck, unsigned litPixels) {
+    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 448) return;
     reported_ = now;
     const bool ready = available(now);
     char rpm[16];
@@ -134,13 +134,15 @@ public:
     Serial.printf("{\"app\":\"bike-computer\",\"source\":\"%s\",\"source_ready\":%s,"
                   "\"rpm\":%s,\"source_turns\":%lu,\"ride_turns\":%llu,\"elapsed_ms\":%llu,"
                   "\"pedaling_ms\":%llu,\"interrupted\":%s,\"meters_per_turn\":%.1f,\"calorie_model\":\"%s\","
-                  "\"bluetooth\":\"%s\"}\n",
+                  "\"bluetooth\":\"%s\",\"base_led_tx\":\"%s\",\"base_led_gpio48\":\"%s\","
+                  "\"base_led_pixels\":%u}\n",
                   sourceName(source()), ready ? "true" : "false", rpm,
                   static_cast<unsigned long>((demo_.active() ? demo_.reading : reading_).turns),
                   static_cast<unsigned long long>(ride.turns), static_cast<unsigned long long>(ride.elapsedMs),
                   static_cast<unsigned long long>(ride.pedalingMs), ride.interrupted ? "true" : "false",
                   settings_.metersPerTurn(), settings_.consoleCalories() ? "console" :
-                                            settings_.caloriesAvailable() ? "effort" : "off", bluetooth_.state());
+                                            settings_.caloriesAvailable() ? "effort" : "off", bluetooth_.state(),
+                  lightStatus, lightPinCheck, litPixels);
   }
 
 private:

@@ -60,6 +60,14 @@ the simulated ride. Demo uses your configured cadence band or a temporary
 70–90 RPM band when your target is off. With that temporary band, the demo
 cycles below, inside, and above the band before resting.
 
+If the preview stays dark, connect the small Circle by USB and run
+`uv run circle monitor --board small --seconds 5`. In the serial capture,
+`base_led_tx` reports the transmission result, `base_led_gpio48` reports
+whether the startup pulse train was received back at the ESP32 pin, and
+`base_led_pixels` counts the pixels commanded to light in the last successful
+transmission. A passing pin check confirms the signal at the ESP32. Visual
+confirmation is needed for the LEDs themselves.
+
 ## Connect the reed switch
 
 Disconnect the reed switch from the original bike console. Use a continuity meter

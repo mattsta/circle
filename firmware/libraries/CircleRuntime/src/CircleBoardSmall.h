@@ -3,6 +3,7 @@
 #include <Wire.h>
 #include <LovyanGFX.hpp>
 #if defined(CIRCLE_BIKE)
+#include <CircleBikeBaseLeds.h>
 #include <CircleBikeRuntime.h>
 #elif defined(CIRCLE_GALLERY)
 #include <CircleGalleryRuntime.h>
@@ -10,7 +11,9 @@
 #include <CircleGardenRuntime.h>
 #endif
 #include <CircleGardenInputs.h>
+#ifndef CIRCLE_BIKE
 #include <Adafruit_NeoPixel.h>
+#endif
 
 class Display : public lgfx::LGFX_Device {
   lgfx::Bus_SPI bus;
@@ -30,14 +33,15 @@ lgfx::LGFX_Sprite canvas(&screen);
 #if defined(CIRCLE_BIKE)
 constexpr uint8_t BikeReedPin = 44; // RX on the external UART connector. Serial uses native USB.
 circle::bike::Runtime bikeComputer;
+circle::bike::BaseLeds baseLeds;
 #elif defined(CIRCLE_GALLERY)
 circle::gallery::Runtime garden(2);
 #else
 circle::garden::Runtime garden(2);
 #endif
 circle::garden::Encoder encoder;
-Adafruit_NeoPixel ambientLeds(5,48,NEO_GRB+NEO_KHZ800);
 #ifndef CIRCLE_BIKE
+Adafruit_NeoPixel ambientLeds(5,48,NEO_GRB+NEO_KHZ800);
 bool touchReady=false;
 #endif
 void IRAM_ATTR encoderEdge();
@@ -57,6 +61,7 @@ void setup() {
   if (!canvas.createSprite(240,240)) { Serial.println("{\"error\":\"canvas allocation failed\"}"); while(true) delay(1000); }
   ledcSetup(0,5000,8); ledcAttachPin(46,0); ledcWrite(0,150);
 #ifdef CIRCLE_BIKE
+  baseLeds.begin();
   bikeComputer.begin(BikeReedPin);
 #else
   Wire1.begin(6,7); Wire1.setTimeOut(10);
@@ -65,14 +70,13 @@ void setup() {
   Wire1.beginTransmission(0x15); Wire1.write(0xFE); Wire1.write(0xFF); Wire1.endTransmission();
   touchReady=circle::garden::touchPresent(Wire1);
   garden.begin();
-#endif
   ambientLeds.begin(); ambientLeds.clear(); ambientLeds.show();
+#endif
 }
 void loop() {
   uint32_t now=millis();
 #ifdef CIRCLE_BIKE
   static uint32_t frameTime=0, lightTime=0;
-  static circle::bike::LightFrame shown;
   bikeComputer.press(!digitalRead(41), now);
   bikeComputer.rotate(encoder.consume());
   bikeComputer.tick(now);
@@ -83,14 +87,9 @@ void loop() {
   }
   if (uint32_t(now-lightTime)>=50) {
     lightTime=now;
-    const auto frame=bikeComputer.lights(now);
-    if (!(frame==shown)) {
-      for (uint8_t i=0;i<circle::bike::LightFrame::Pixels;++i) ambientLeds.setPixelColor(i,frame.rgb[i]);
-      ambientLeds.show();
-      shown=frame;
-    }
+    baseLeds.update(bikeComputer.lights(now));
   }
-  bikeComputer.report(now);
+  bikeComputer.report(now, baseLeds.status(), baseLeds.pinCheck(), baseLeds.litPixels());
   delay(1);
 #else
   static uint32_t inputTime=0,frameTime=0,ledTime=0;
