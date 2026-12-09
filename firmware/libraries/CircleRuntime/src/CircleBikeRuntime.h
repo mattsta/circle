@@ -37,15 +37,8 @@ private:
 class Runtime {
 public:
   void begin(uint8_t reedPin) {
-    const char* key = "settings";
-    if (prefs_.begin("circle-bike-v1", false) && prefs_.getBytesLength(key) == sizeof(settings_.values)) {
-      Settings saved;
-      if (prefs_.getBytes(key, saved.values, sizeof(saved.values)) == sizeof(saved.values)) {
-        for (uint8_t i = 0; i < Settings::Fields; ++i) {
-          if (saved.values[i] <= Settings::maximum(Settings::Field(i))) settings_.values[i] = saved.values[i];
-        }
-      }
-    }
+    if (prefs_.begin("circle-bike-v1", false) && !loadSettings("settings-v2", false))
+      loadSettings("settings", true);
     reed_.begin(reedPin);
     setSource();
   }
@@ -59,41 +52,38 @@ public:
     if (!turn) return;
     if (!menu_) {
       page_ = Page((int(page_) + turn % 4 + 4) % 4);
+    } else if (demo_.active()) {
+      return; // The demo menu has only one action.
     } else if (editing_) {
-      const int increment = item_ == Settings::CalorieGoal ? 5 : 1;
-      const bool choice = item_ == Settings::Source || item_ == Settings::Effort;
+      const uint8_t item = menuItem();
+      const int increment = item == Settings::CalorieGoal ? 5 : 1;
+      const bool choice = item == Settings::Source || item == Settings::Effort;
       const int next = draft_ + (choice ? turn : dial_.accelerate(turn, millis())) * increment;
-      const int limit = Settings::maximum(Settings::Field(item_));
+      const int limit = Settings::maximum(Settings::Field(item));
       draft_ = next < 0 ? 0 : next > limit ? limit : next;
     } else {
-      item_ = (int(item_) + turn % MenuItems + MenuItems) % MenuItems;
+      menuIndex_ = (int(menuIndex_) + turn % MenuItems + MenuItems) % MenuItems;
     }
   }
 
   void tick(uint32_t now) {
     const Mode mode = settings_.mode();
     if (mode == Mode::Remote) receive(now);
-    else if (mode == Mode::Demo) {
-      const uint32_t intervals[]{1050, 750, 580};
-      const uint32_t phase = uint32_t(now - demoStart_) / 12000 % 4;
-      if (phase < 3 && uint32_t(now - demoEdge_) >= intervals[phase]) {
-        demoEdge_ = now;
-        demo_.close(now);
-      }
-      reading_ = demo_.read(now);
-    } else reading_ = reed_.read(now);
+    else reading_ = reed_.read(now);
     if (mode == Mode::Send) send(now);
-    if (mode == Mode::Wired || mode == Mode::Demo) ride_.sample(1, reading_, now);
+    if (mode == Mode::Wired) ride_.sample(1, reading_, now);
     ride_.advance(now);
+    if (demo_.active()) demo_.tick(now);
     if (action_ != PressGesture::None) handleButton(now);
-    ride_.record(settings_, available(now), cadence(now));
+    activeRide().record(settings_, available(now), cadence(now));
   }
 
   template<class Canvas>
   void render(Canvas& canvas, uint32_t now) const {
     if (menu_) {
-      renderMenu(canvas);
-    } else if (settings_.mode() == Mode::Send) {
+      if (demo_.active()) renderExitDemo(canvas);
+      else renderMenu(canvas);
+    } else if (source() == Mode::Send) {
       canvas.fillScreen(Black);
       centered(canvas, "REED SENDER", 42, 2, Blue);
       char count[16];
@@ -103,30 +93,34 @@ public:
       centered(canvas, radioReady_ ? "CHANNEL 6" : "RADIO ERROR", 152, 2);
       centered(canvas, "HOLD: SETUP", 186, 2, Muted);
     } else {
-      renderRide(canvas, settings_, ride_, page_, cadence(now), available(now), status(now));
+      renderRide(canvas, settings_, activeRide(), page_, cadence(now), available(now), status(now));
     }
   }
 
   void report(uint32_t now) {
-    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 256) return;
+    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 320) return;
     reported_ = now;
     const bool ready = available(now);
     char rpm[16];
     if (ready) snprintf(rpm, sizeof(rpm), "%.1f", cadence(now));
     else strcpy(rpm, "null");
+    const Ride& ride = activeRide();
     Serial.printf("{\"app\":\"bike-computer\",\"source\":\"%s\",\"source_ready\":%s,"
                   "\"rpm\":%s,\"source_turns\":%lu,\"ride_turns\":%llu,\"elapsed_ms\":%llu,"
-                  "\"pedaling_ms\":%llu,\"interrupted\":%s}\n", sourceName(settings_.mode()),
-                  ready ? "true" : "false", rpm, static_cast<unsigned long>(reading_.turns),
-                  static_cast<unsigned long long>(ride_.turns), static_cast<unsigned long long>(ride_.elapsedMs),
-                  static_cast<unsigned long long>(ride_.pedalingMs), ride_.interrupted ? "true" : "false");
+                  "\"pedaling_ms\":%llu,\"interrupted\":%s,\"meters_per_turn\":%.1f,\"calorie_model\":\"%s\"}\n",
+                  sourceName(source()), ready ? "true" : "false", rpm,
+                  static_cast<unsigned long>((demo_.active() ? demo_.reading : reading_).turns),
+                  static_cast<unsigned long long>(ride.turns), static_cast<unsigned long long>(ride.elapsedMs),
+                  static_cast<unsigned long long>(ride.pedalingMs), ride.interrupted ? "true" : "false",
+                  settings_.metersPerTurn(), settings_.consoleCalories() ? "console" :
+                                            settings_.caloriesAvailable() ? "effort" : "off");
   }
 
 private:
-  enum : uint8_t { Reset = Settings::Fields, Done, MenuItems };
+  enum : uint8_t { TryDemo = Settings::Fields, Reset, Done, MenuItems };
   static constexpr uint8_t Channel = 6;
   ReedInput reed_;
-  PulseCounter demo_;
+  DemoRide demo_;
   RemoteFeed remote_;
   Reading reading_;
   Settings settings_;
@@ -137,14 +131,31 @@ private:
   PressGesture::Event action_ = PressGesture::None;
   Page page_ = Page::Time;
   bool menu_ = false, editing_ = false, radioStarted_ = false, radioReady_ = false, saveFailed_ = false;
-  uint8_t item_ = 0;
+  uint8_t menuIndex_ = 0;
   uint16_t draft_ = 0, sequence_ = 0;
-  uint32_t session_ = 0, sent_ = 0, reported_ = 0, demoStart_ = 0, demoEdge_ = 0;
+  uint32_t session_ = 0, sent_ = 0, reported_ = 0;
+
+  bool loadSettings(const char* key, bool legacy) {
+    Settings saved;
+    if (prefs_.getBytesLength(key) != sizeof(saved.values) ||
+        prefs_.getBytes(key, saved.values, sizeof(saved.values)) != sizeof(saved.values)) return false;
+    settings_.restore(saved, legacy);
+    return true;
+  }
+
+  uint8_t menuItem() const {
+    const uint8_t order[]{Settings::Source, TryDemo, Settings::Distance, Settings::Mass, Settings::Effort,
+                         Settings::TimeGoal, Settings::DistanceGoal, Settings::CalorieGoal, Settings::Cadence,
+                         Settings::Width, Reset, Done};
+    return order[menuIndex_];
+  }
+
+  Mode source() const { return demo_.active() ? Mode::Demo : settings_.mode(); }
+  Ride& activeRide() { return demo_.active() ? demo_.ride : ride_; }
+  const Ride& activeRide() const { return demo_.active() ? demo_.ride : ride_; }
 
   void setSource() {
     const Mode mode = settings_.mode();
-    demo_ = PulseCounter{};
-    demoStart_ = demoEdge_ = millis();
     remote_ = RemoteFeed{};
     reading_ = Reading{};
     if (mode != Mode::Remote && mode != Mode::Send) return;
@@ -185,19 +196,20 @@ private:
     radio.send(broadcast, frame, size);
   }
 
-  bool available(uint32_t now) const { return settings_.mode() != Mode::Remote || remote_.fresh(now); }
+  bool available(uint32_t now) const { return source() != Mode::Remote || remote_.fresh(now); }
 
   float cadence(uint32_t now) const {
     if (!available(now)) return 0;
+    if (demo_.active()) return demo_.reading.rpm();
     return reading_.rpm(settings_.mode() == Mode::Remote ? uint32_t(now - remote_.heard) : 0);
   }
 
   const char* status(uint32_t now) const {
+    if (demo_.active()) return demo_.ride.running ? "DEMO / HOLD" : "DEMO / CLICK";
     if (saveFailed_) return "SAVE FAILED";
     if (settings_.mode() == Mode::Remote && !radioReady_) return "RADIO ERROR";
     if (!available(now)) return remote_.session ? "SENSOR LOST" : "FINDING SENSOR";
     if (ride_.interrupted) return "SENSOR RESET";
-    if (settings_.mode() == Mode::Demo) return ride_.running ? "DEMO / RIDING" : "DEMO / CLICK";
     return ride_.running ? "RIDING" : ride_.started ? "PAUSED" : "CLICK TO START";
   }
 
@@ -206,51 +218,56 @@ private:
     action_ = PressGesture::None;
     if (action == PressGesture::Long) {
       if (editing_) { editing_ = false; return; }
-      if (ride_.running) ride_.toggle(now, false);
+      if (activeRide().running) activeRide().toggle(now, false);
       menu_ = !menu_;
-      if (menu_) item_ = 0;
+      if (menu_) menuIndex_ = 0;
       return;
     }
     if (!menu_) {
-      if (settings_.mode() != Mode::Send) ride_.toggle(now, settings_.mode() != Mode::Remote);
+      if (source() != Mode::Send) activeRide().toggle(now, source() != Mode::Remote);
       return;
     }
-    if (item_ == Done) { menu_ = false; return; }
-    if (item_ == Reset) { ride_ = Ride{}; menu_ = false; return; }
-    if (ride_.started && item_ <= Settings::Effort) return;
+    if (demo_.active()) { demo_.leave(); menu_ = false; return; }
+    const uint8_t item = menuItem();
+    if (item == TryDemo) { demo_.enter(now); menu_ = false; return; }
+    if (item == Done) { menu_ = false; return; }
+    if (item == Reset) { ride_ = Ride{}; menu_ = false; return; }
+    if (ride_.started && item <= Settings::Effort) return;
     if (editing_) {
       editing_ = false;
-      if (settings_.values[item_] == draft_) return;
-      settings_.values[item_] = draft_;
-      saveFailed_ = prefs_.putBytes("settings", settings_.values, sizeof(settings_.values)) != sizeof(settings_.values);
-      if (item_ == Settings::Source) setSource();
+      if (settings_.values[item] == draft_) return;
+      settings_.values[item] = draft_;
+      saveFailed_ = prefs_.putBytes("settings-v2", settings_.values, sizeof(settings_.values)) != sizeof(settings_.values);
+      if (item == Settings::Source) setSource();
     } else {
-      draft_ = settings_.values[item_];
+      draft_ = settings_.values[item];
       editing_ = true;
     }
   }
 
   template<class Canvas>
   void renderMenu(Canvas& canvas) const {
-    const char* labels[]{"INPUT", "METERS / TURN", "RIDER MASS", "EFFORT", "TIME GOAL", "DISTANCE GOAL",
-                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "RESET RIDE", "DONE"};
+    const uint8_t item = menuItem();
+    const char* labels[]{"INPUT", "METERS / TURN", "RIDER MASS", "CALORIE MODEL", "TIME GOAL", "DISTANCE GOAL",
+                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "TRY DEMO", "RESET RIDE", "DONE"};
     canvas.fillScreen(Black);
     centered(canvas, "SETUP", 37, 2, Blue);
-    centered(canvas, labels[item_], 65, 2);
+    centered(canvas, labels[item], 65, 2);
     char text[22]{};
-    if (item_ < Settings::Fields) {
-      const int v = editing_ ? draft_ : settings_.values[item_];
-      const char* effort[]{"OFF", "LIGHT", "MODERATE", "HARD"};
+    if (item < Settings::Fields) {
+      const int v = editing_ ? draft_ : settings_.values[item];
+      const char* effort[]{"OFF", "LIGHT", "MODERATE", "HARD", "CONSOLE"};
       const char* units[]{"", "", "KG", "", "MIN", "", "KCAL", "RPM", "RPM"};
-      if (item_ == Settings::Source) snprintf(text, sizeof(text), "%s", sourceName(Mode(v)));
-      else if (item_ == Settings::Effort) snprintf(text, sizeof(text), "%s", effort[v]);
-      else if (!v && item_ != Settings::Width) snprintf(text, sizeof(text), "OFF");
-      else if (item_ == Settings::Distance || item_ == Settings::DistanceGoal)
-        snprintf(text, sizeof(text), "%.1f %s", v / 10.f, item_ == Settings::Distance ? "M" : "KM");
-      else snprintf(text, sizeof(text), "%d %s", v, units[item_]);
+      if (item == Settings::Source) snprintf(text, sizeof(text), "%s", sourceName(Mode(v)));
+      else if (item == Settings::Effort) snprintf(text, sizeof(text), "%s", effort[v]);
+      else if (!v && item != Settings::Width) snprintf(text, sizeof(text), "OFF");
+      else if (item == Settings::Distance || item == Settings::DistanceGoal)
+        snprintf(text, sizeof(text), "%.1f %s", v / 10.f, item == Settings::Distance ? "M" : "KM");
+      else snprintf(text, sizeof(text), "%d %s", v, units[item]);
     }
     centered(canvas, text, 104, 3, editing_ ? Green : White);
-    const char* note = ride_.started && item_ <= Settings::Effort ? "RESET TO EDIT" :
+    const char* note = ride_.started && item <= Settings::Effort ? "RESET TO EDIT" :
+                       item == TryDemo ? "CLICK TO PREVIEW" :
                        editing_ ? "TURN TO ADJUST" : "TURN TO BROWSE";
     centered(canvas, note, 151, 2, Muted);
     centered(canvas, editing_ ? "CLICK TO SAVE" : "HOLD TO EXIT", 179, 2, Muted);

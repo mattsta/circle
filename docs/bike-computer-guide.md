@@ -12,22 +12,25 @@ uv run circle project build bike-computer --board my-dial
 Use the build directory printed by this command in the
 [release and deployment sequence](../README.md#build-and-review-the-deployment).
 Replace `my-dial` with your registered small display. To try the interface before
-wiring the bike, hold the dial to open **Setup**, set **Input** to **Demo**, exit
-Setup, and click to start. Demo cycles through three cadences and a rest period.
+wiring the bike, hold the dial to open **Setup**, turn to **Try Demo**, and click.
+Click again to start. Demo cycles through three cadences and a rest period. To
+leave, hold the dial until **Exit Demo** appears, then click to return to your
+previous input. The demo uses a separate ride, and reboot returns to the saved
+input.
 
 Turn the dial to browse four pages. Click to start, pause, or resume. Hold to
 open Setup, which pauses a running ride. In Setup, turn to browse, click a field
 to edit it, turn to change its value, and click again to save. Hold to cancel an
 edit or leave Setup. Open **Reset Ride** to clear the ride before changing the
-input, distance scale, rider mass, or effort. Settings survive a reboot. Ride
+input, distance scale, rider mass, or calorie model. Settings survive a reboot. Ride
 totals and sparklines are kept in RAM.
 
 | Page | What it shows |
 | --- | --- |
 | Time | Elapsed time while the ride is running, excluding manual pauses. A time goal adds a countdown. |
-| Speed | Pedal RPM or virtual km/h after setting **Meters / Turn**. **Target Cadence** and **Band Half Width** show below, in-range, or above pace. A target of 80 and half width of 10 gives a 70–90 RPM band. |
+| Speed | Virtual km/h using **Meters / Turn**, or RPM when the scale is off. **Target Cadence** and **Band Half Width** show below, in-range, or above pace. A target of 80 and half width of 10 gives a 70–90 RPM band. |
 | Distance | Pedal turns or virtual kilometers after calibration. A distance goal adds remaining kilometers. |
-| Calories | Estimated active kilocalories after entering **Rider Mass** and **Effort**. A calorie goal adds a remaining estimate. |
+| Calories | Estimated kilocalories from the selected **Calorie Model**. A calorie goal adds a remaining estimate. |
 
 Speed, calibrated distance, and calories show roughly the last two minutes of a
 ride. Distance and calorie charts show cumulative totals. A goal adds a progress
@@ -87,12 +90,15 @@ turns. There are two ways to choose a scale:
   rim per pedal turn. Use that distance if you want the display to represent
   the flywheel. The pedal's orbit diameter gives the pedal's own path length.
 
-The same scale drives both readings. At 5.0 m per turn, 60 RPM shows 18 km/h
-and 1,000 turns show 5 km. With Demo selected and **Meters / Turn** left unset,
-the demo uses this scale for its synthetic pulses.
+The default scale is 4.5 m per turn, so 60 RPM shows 16.2 km/h and 1,000
+turns show 4.5 km. This uses the desk bike trial readings as kilometers. If
+your console uses miles for those readings, set **Meters / Turn** to 7.2.
 
-The displayed active-calorie estimate uses `(MET − 1) × 0.0175 × rider kg × pedaling minutes`.
-Light, Moderate and Hard use 4.0, 6.8 and 8.0 MET respectively,
+The default **Console** calorie model uses 0.067 estimated kcal per pedal turn,
+which gives 6.7 at 100 turns and 13.4 at 200 turns. To use an active-calorie
+estimate based on rider mass and exertion, set **Rider Mass** and select
+**Light**, **Moderate**, or **Hard**. Those settings use
+`(MET − 1) × 0.0175 × rider kg × pedaling minutes` with 4.0, 6.8, or 8.0 MET respectively,
 based on reference entries in the [2024 Compendium’s stationary bicycling table](https://pacompendium.com/bicycling/).
 Only consecutive turns up to four seconds apart contribute pedaling time. Choose
 effort based on the ride's resistance and exertion. A cadence-only sensor cannot

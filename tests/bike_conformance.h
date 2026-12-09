@@ -71,8 +71,50 @@ void bikeChecks() {
   bytes[0] = 2;
   assert(!sample.decode(packet));
 
+  Settings defaults;
+  Ride trial;
+  assert(defaults.mode() == Mode::Wired && defaults.consoleCalories());
+  trial.turns = 100;
+  assert(fabsf(trial.km(defaults) - .45f) < .00001f);
+  assert(fabsf(trial.kcal(defaults) - 6.7f) < .00001f);
+  trial.turns = 200;
+  assert(fabsf(trial.km(defaults) - .90f) < .00001f);
+  assert(fabsf(trial.kcal(defaults) - 13.4f) < .00001f);
+
+  Settings legacy;
+  legacy.values[Settings::Source] = uint16_t(Mode::Demo);
+  legacy.values[Settings::Distance] = 0;
+  legacy.values[Settings::Effort] = uint16_t(EffortLevel::Off);
+  legacy.values[Settings::TimeGoal] = 15;
+  Settings migrated;
+  migrated.restore(legacy, true);
+  assert(migrated.mode() == Mode::Wired && migrated.values[Settings::TimeGoal] == 15);
+  assert(migrated.metersPerTurn() == 4.5f && migrated.consoleCalories());
+  legacy.values[Settings::Source] = uint16_t(Mode::Remote);
+  legacy.values[Settings::Distance] = 72;
+  legacy.values[Settings::Effort] = uint16_t(EffortLevel::Light);
+  migrated.restore(legacy, true);
+  assert(migrated.mode() == Mode::Remote && migrated.values[Settings::Distance] == 72);
+  assert(migrated.effort() == EffortLevel::Light);
+  legacy.values[Settings::Distance] = 0;
+  legacy.values[Settings::Effort] = uint16_t(EffortLevel::Off);
+  migrated.restore(legacy, false);
+  assert(migrated.metersPerTurn() == 0 && !migrated.caloriesAvailable());
+
+  DemoRide demo;
+  assert(!demo.active());
+  demo.enter(100);
+  demo.tick(100);
+  demo.ride.toggle(100, true);
+  demo.tick(1150);
+  demo.tick(2200);
+  assert(demo.active() && demo.ride.turns == 2 && demo.reading.rpm() > 0);
+  demo.leave();
+  assert(!demo.active() && trial.turns == 200);
+  demo.enter(3000);
+  assert(demo.active() && demo.ride.turns == 0 && !demo.ride.started);
+
   Settings settings;
-  assert(settings.metersPerTurn() == 0 && settings.activeKcalPerMs() == 0);
   settings.values[Settings::Distance] = 50;
   settings.values[Settings::Mass] = 70;
   settings.values[Settings::Effort] = 2;
@@ -106,6 +148,10 @@ void bikeChecks() {
   assert(fabsf(ride.kcal(settings) - .4144583f) < .00001f);
 
   BikeCanvas canvas;
+  renderExitDemo(canvas);
+  assert(canvas.labels.find("EXIT DEMO") != std::string::npos);
+  renderRide(canvas, defaults, trial, Page::Calories, 0, true, "PAUSED");
+  assert(canvas.labels.find("13.4CONSOLE EST. KCAL") != std::string::npos);
   renderRide(canvas, settings, ride, Page::Time, 60, true, "RIDING");
   assert(canvas.labels.find("19:57 LEFT") != std::string::npos);
   renderRide(canvas, settings, ride, Page::Speed, 60, true, "RIDING");

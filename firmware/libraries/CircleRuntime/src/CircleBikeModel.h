@@ -4,28 +4,42 @@
 namespace circle { namespace bike {
 enum class Mode : uint16_t { Wired, Remote, Send, Demo };
 enum class Page : uint8_t { Time, Speed, Distance, Calories };
+enum class EffortLevel : uint16_t { Off, Light, Moderate, Hard, Console };
 
 struct Settings {
   enum Field : uint8_t { Source, Distance, Mass, Effort, TimeGoal, DistanceGoal, CalorieGoal,
                          Cadence, Width, Fields };
-  uint16_t values[Fields]{0, 0, 0, 0, 0, 0, 0, 0, 10};
+  // Calibrated from the desk bike's counted-turn trials, using a metric distance scale.
+  static constexpr uint16_t DefaultDistance = 45; // tenths of a meter per turn
+  static constexpr float ConsoleKcalPerTurn = .067f;
+  uint16_t values[Fields]{0, DefaultDistance, 0, uint16_t(EffortLevel::Console), 0, 0, 0, 0, 10};
 
   static uint16_t maximum(Field field) {
-    const uint16_t limits[Fields]{3, 300, 250, 3, 600, 1500, 3000, 200, 40};
+    const uint16_t limits[Fields]{uint16_t(Mode::Send), 300, 250, uint16_t(EffortLevel::Console),
+                                600, 1500, 3000, 200, 40};
     return limits[field];
   }
 
+  void restore(const Settings& saved, bool legacy) {
+    for (uint8_t i = 0; i < Fields; ++i) {
+      const auto field = Field(i);
+      const uint16_t value = saved.values[field];
+      // Version 1 used zero for the unconfigured distance and energy estimates.
+      if (legacy && !value && (field == Distance || field == Effort)) continue;
+      if (value <= maximum(field)) values[field] = value;
+    }
+  }
+
   Mode mode() const { return Mode(values[Source]); }
-  float metersPerTurn() const {
-    return mode() == Mode::Demo && !values[Distance] ? 5.f : values[Distance] / 10.f;
-  }
+  float metersPerTurn() const { return values[Distance] / 10.f; }
+  EffortLevel effort() const { return EffortLevel(values[Effort]); }
+  bool consoleCalories() const { return effort() == EffortLevel::Console; }
   float activeKcalPerMs() const {
+    if (consoleCalories()) return 0;
     const float mets[]{1.f, 4.f, 6.8f, 8.f};
-    const bool demo = mode() == Mode::Demo;
-    const float mass = demo && !values[Mass] ? 70.f : values[Mass];
-    const float met = mets[demo && !values[Effort] ? 2 : values[Effort]];
-    return (met - 1.f) * mass * .0175f / 60000.f;
+    return (mets[values[Effort]] - 1.f) * values[Mass] * .0175f / 60000.f;
   }
+  bool caloriesAvailable() const { return consoleCalories() || activeKcalPerMs() > 0; }
 };
 
 struct Point { float rpm, km, kcal; bool available; };
@@ -85,7 +99,10 @@ public:
   }
 
   float km(const Settings& settings) const { return turns * settings.metersPerTurn() / 1000.f; }
-  float kcal(const Settings& settings) const { return pedalingMs * settings.activeKcalPerMs(); }
+  float kcal(const Settings& settings) const {
+    return settings.consoleCalories() ? turns * Settings::ConsoleKcalPerTurn :
+                                       pedalingMs * settings.activeKcalPerMs();
+  }
 
   void record(const Settings& settings, bool available, float rpm) {
     if (!running || (count_ && elapsedMs - lastPoint_ < 3000)) return;
@@ -105,5 +122,36 @@ private:
   uint64_t lastPoint_ = 0;
   Point history_[HistorySize]{};
   uint8_t head_ = 0, count_ = 0;
+};
+
+class DemoRide {
+public:
+  bool active() const { return active_; }
+  void enter(uint32_t now) {
+    *this = DemoRide{};
+    active_ = true;
+    started_ = edge_ = now;
+  }
+  void leave() { active_ = false; }
+
+  void tick(uint32_t now) {
+    const uint32_t intervals[]{1050, 750, 580};
+    const uint32_t phase = uint32_t(now - started_) / 12000 % 4;
+    if (phase < 3 && uint32_t(now - edge_) >= intervals[phase]) {
+      edge_ = now;
+      pulses_.close(now);
+    }
+    reading = pulses_.read(now);
+    ride.sample(1, reading, now);
+    ride.advance(now);
+  }
+
+  Ride ride;
+  Reading reading;
+
+private:
+  PulseCounter pulses_;
+  uint32_t started_ = 0, edge_ = 0;
+  bool active_ = false;
 };
 }} // namespace circle::bike

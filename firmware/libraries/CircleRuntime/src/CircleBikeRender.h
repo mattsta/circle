@@ -20,6 +20,15 @@ inline const char* sourceName(Mode mode) {
   return labels[uint16_t(mode)];
 }
 
+template<class Canvas>
+void renderExitDemo(Canvas& canvas) {
+  canvas.fillScreen(Black);
+  centered(canvas, "DEMO", 37, 2, Blue);
+  centered(canvas, "EXIT DEMO", 83, 3);
+  centered(canvas, "CLICK TO EXIT", 132, 2, Green);
+  centered(canvas, "HOLD TO GO BACK", 174, 2, Muted);
+}
+
 inline void duration(char* out, size_t size, uint64_t ms) {
   const unsigned long seconds = (ms / 1000 > 359999 ? 359999 : ms / 1000);
   if (seconds >= 3600) snprintf(out, size, "%lu:%02lu:%02lu", seconds / 3600, seconds / 60 % 60, seconds % 60);
@@ -76,7 +85,7 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
   uint16_t color = Blue;
   float fraction = 0;
   const float meters = settings.metersPerTurn(), km = ride.km(settings), kcal = ride.kcal(settings);
-  const bool caloriesSet = settings.activeKcalPerMs() > 0;
+  const bool caloriesSet = settings.caloriesAvailable();
   switch (page) {
     case Page::Time: {
       const uint64_t goal = uint64_t(settings.values[Settings::TimeGoal]) * 60000;
@@ -118,11 +127,13 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
     }
     case Page::Calories: {
       const int goal = settings.values[Settings::CalorieGoal];
-      if (caloriesSet) snprintf(value, sizeof(value), "%.0f", kcal);
+      if (caloriesSet) snprintf(value, sizeof(value), "%.1f", kcal);
       else snprintf(value, sizeof(value), "--");
-      snprintf(label, sizeof(label), "EST. ACTIVE KCAL");
+      snprintf(label, sizeof(label), "%s", settings.consoleCalories() ? "CONSOLE EST. KCAL" : "EST. ACTIVE KCAL");
       if (goal && caloriesSet && kcal < goal) snprintf(detail, sizeof(detail), "%.0f KCAL LEFT", ceilf(goal - kcal));
-      else snprintf(detail, sizeof(detail), "%s", !caloriesSet ? "SET MASS / EFFORT" : goal ? "GOAL MET" : "");
+      else if (!caloriesSet) snprintf(detail, sizeof(detail), "%s", settings.effort() == EffortLevel::Off ?
+                                    "CALORIES OFF" : "SET RIDER MASS");
+      else snprintf(detail, sizeof(detail), "%s", goal ? "GOAL MET" : "");
       if (goal && caloriesSet) fraction = kcal / goal;
       break;
     }
