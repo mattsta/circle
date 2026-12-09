@@ -10,15 +10,34 @@ struct LightFrame {
   bool operator==(const LightFrame& other) const { return !memcmp(rgb, other.rgb, sizeof(rgb)); }
 };
 
-inline LightFrame lightPreview() {
-  LightFrame result;
-  result.rgb[0] = 0x001440;
-  result.rgb[1] = 0x402800;
-  result.rgb[2] = 0x004008;
-  result.rgb[3] = 0x002E28;
-  result.rgb[4] = 0x400500;
-  return result;
-}
+class LightPreview {
+public:
+  void update(bool active, uint32_t now) {
+    if (active && !active_) started_ = now;
+    active_ = active;
+  }
+
+  LightFrame frame(uint32_t now) const {
+    LightFrame result;
+    if (!active_) return result;
+    // Elecrow's RGB example holds each primary for a second, then chases white.
+    constexpr uint32_t Colors[]{0x190000, 0x001900, 0x000019};
+    constexpr uint32_t SolidMs = 3000;
+    constexpr uint32_t StepMs = 150;
+    constexpr uint32_t ChaseMs = 3 * LightFrame::Pixels * StepMs;
+    const uint32_t phase = (now - started_) % (SolidMs + ChaseMs + 500);
+    if (phase < SolidMs) {
+      for (auto& pixel : result.rgb) pixel = Colors[phase / 1000];
+    } else if (phase < SolidMs + ChaseMs) {
+      result.rgb[(phase - SolidMs) / StepMs % LightFrame::Pixels] = 0x191919;
+    }
+    return result;
+  }
+
+private:
+  bool active_ = false;
+  uint32_t started_ = 0;
+};
 
 inline LightFrame rideLights(const Ride& ride, Pace pace, BluetoothLight bluetooth, bool linkMissing, bool goal) {
   constexpr uint32_t Amber = 0x2C1B00, Red = 0x2D0500, Green = 0x002C05;

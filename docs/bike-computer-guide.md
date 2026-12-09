@@ -42,7 +42,9 @@ The small CrowPanel has five individually addressable RGB LEDs on GPIO48 and a
 separate power indicator on GPIO40. One base light is reserved for Bluetooth
 except during a goal signal. If the base is too bright, hold the dial and turn
 off **Ride Lights**. While the **Ride Lights** setup card is selected and the
-setting is on, all five LEDs show a color preview.
+setting is on, the ring holds red, green, and blue for one second each, then
+moves one white light around the base. Watch the edge of the base to check
+all five positions. The pattern uses Elecrow's test brightness.
 [Elecrow board guide](https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display_Arduino_lesson1.html)
 
 | Pattern                                | Meaning                                                                       |
@@ -55,7 +57,7 @@ setting is on, all five LEDs show a color preview.
 | One teal light or two dim white lights | Ride running without a pace reading, or ride paused, respectively.            |
 | All five lights briefly green          | You reached a time, distance, or calorie goal during the ride.                |
 
-Choose **Try Demo** to see the same five-color preview, then click to start
+Choose **Try Demo** to see the same preview, then click to start
 the simulated ride. Demo uses your configured cadence band or a temporary
 70–90 RPM band when your target is off. With that temporary band, the demo
 cycles below, inside, and above the band before resting.
@@ -63,10 +65,10 @@ cycles below, inside, and above the band before resting.
 If the preview stays dark, connect the small Circle by USB and run
 `uv run circle monitor --board small --seconds 5`. In the serial capture,
 `base_led_tx` reports the transmission result, `base_led_gpio48` reports
-whether the startup pulse train was received back at the ESP32 pin, and
-`base_led_pixels` counts the pixels commanded to light in the last successful
-transmission. A passing pin check confirms the signal at the ESP32. Visual
-confirmation is needed for the LEDs themselves.
+whether the latest frame's color data and pulse widths were read back at the
+ESP32 pin, and `base_led_pixels` counts the pixels commanded to light in the
+last successful transmission. A passing pin check confirms the signal at the
+ESP32. Visual confirmation is needed for the LEDs themselves.
 
 ## Connect the reed switch
 

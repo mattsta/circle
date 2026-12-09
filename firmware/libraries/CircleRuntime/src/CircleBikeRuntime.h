@@ -94,9 +94,10 @@ public:
     const Settings& currentSettings = activeSettings();
     auto& notice = demo_.active() ? demoGoal_ : liveGoal_;
     const bool goal = notice.tick(currentRide, currentSettings, now);
+    const bool preview = demo_.active() ? !menu_ && !currentRide.started : menu_ && menuItem() == LightsSetup;
+    lightPreview_.update(lightsEnabled_ && preview, now);
     if (!lightsEnabled_) return {};
-    if (demo_.active() ? !menu_ && !currentRide.started : menu_ && menuItem() == LightsSetup)
-      return lightPreview();
+    if (preview) return lightPreview_.frame(now);
     BluetoothLight link = BluetoothLight::Off;
     if (!demo_.active() && bluetooth_.ready())
       link = bluetooth_.connected() ? BluetoothLight::Connected : BluetoothLight::Ready;
@@ -150,6 +151,7 @@ private:
   static constexpr uint8_t Channel = 6;
   ReedInput reed_;
   DemoRide demo_;
+  LightPreview lightPreview_;
   RemoteFeed remote_;
   Reading reading_;
   Settings settings_;
@@ -322,7 +324,7 @@ private:
       const bool allowed = item == LightsSetup || settings_.mode() != Mode::Send;
       const bool on = item == LightsSetup ? lightsEnabled_ : bluetoothEnabled_;
       centered(canvas, !allowed ? "DISPLAY ONLY" : on ? "ON" : "OFF", 104, 2);
-      if (item == LightsSetup && on) centered(canvas, "COLOR PREVIEW", 126, 2, Muted);
+      if (item == LightsSetup && on) centered(canvas, "RGB / WHITE TEST", 126, 2, Muted);
       if (allowed) centered(canvas, on ? "CLICK TO TURN OFF" : "CLICK TO TURN ON", 151, 2, Muted);
       centered(canvas, "HOLD TO EXIT", 179, 2, Muted);
       return;
