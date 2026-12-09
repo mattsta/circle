@@ -101,7 +101,7 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
     }
     case Page::Speed: {
       if (!available) snprintf(value, sizeof(value), "--");
-      else snprintf(value, sizeof(value), meters ? "%.1f" : "%.0f", meters ? rpm * meters * .06f : rpm);
+      else snprintf(value, sizeof(value), meters ? "%.1f" : "%.0f", meters ? settings.speedKmh(rpm) : rpm);
       snprintf(label, sizeof(label), "%s", meters ? "VIRTUAL KM/H" : "RPM");
       const int target = settings.values[Settings::Cadence];
       const int width = settings.values[Settings::Width];

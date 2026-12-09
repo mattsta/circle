@@ -32,6 +32,7 @@ struct Settings {
 
   Mode mode() const { return Mode(values[Source]); }
   float metersPerTurn() const { return values[Distance] / 10.f; }
+  float speedKmh(float rpm) const { return rpm * metersPerTurn() * .06f; }
   EffortLevel effort() const { return EffortLevel(values[Effort]); }
   bool consoleCalories() const { return effort() == EffortLevel::Console; }
   float activeKcalPerMs() const {

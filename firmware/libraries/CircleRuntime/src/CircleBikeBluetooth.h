@@ -18,7 +18,8 @@ public:
     return connection_.load() == Disconnected ? "ready" : "connected";
   }
 
-  void tick(uint32_t now, bool available, const CrankStream& crank) {
+  void tick(uint32_t now, bool available, const CrankStream& crank, const Ride& ride,
+            const Settings& settings, float rpm) {
     if (!measurement_) return;
     if (linkChanged_.exchange(false)) advertising_ = false;
     const auto connection = connection_.load();
@@ -43,10 +44,16 @@ public:
     }
     if (connection == closing_ || !available || uint32_t(now - lastReport_) < 1000) return;
     lastReport_ = now;
-    uint8_t bytes[CrankStream::Bytes];
-    crank.encode(bytes);
-    measurement_->setValue(bytes, sizeof(bytes));
+    uint8_t csc[CrankStream::Bytes];
+    crank.encode(csc);
+    measurement_->setValue(csc, sizeof(csc));
     measurement_->notify();
+
+    uint8_t ftms[IndoorBikeData::Bytes];
+    if (IndoorBikeData::encode(ftms, ride, settings, rpm)) {
+      indoorBike_->setValue(ftms, sizeof(ftms));
+      indoorBike_->notify();
+    }
   }
 
 private:
@@ -54,7 +61,9 @@ private:
   static constexpr const char* Name = "Circle Bike";
   BLEServer* server_ = nullptr;
   BLECharacteristic* measurement_ = nullptr;
-  BLE2902* subscription_ = nullptr;
+  BLECharacteristic* indoorBike_ = nullptr;
+  BLE2902* crankSubscription_ = nullptr;
+  BLE2902* bikeSubscription_ = nullptr;
   std::atomic<uint32_t> connection_{Disconnected};
   std::atomic<bool> linkChanged_{false};
   bool enabled_ = false, advertising_ = false;
@@ -63,7 +72,8 @@ private:
 
   void onConnect(BLEServer*, esp_ble_gatts_cb_param_t* event) override {
     // The pinned Arduino library keeps descriptor values across connections.
-    subscription_->setNotifications(false);
+    crankSubscription_->setNotifications(false);
+    bikeSubscription_->setNotifications(false);
     connection_.store(event->connect.conn_id);
     linkChanged_.store(true);
   }
@@ -77,23 +87,49 @@ private:
     BLEDevice::init(Name);
     if (!BLEDevice::getInitialized()) return;
     server_ = BLEDevice::createServer();
+    beginCadence();
+    beginFitnessMachine();
+    server_->setCallbacks(this);
+
+    BLEAdvertisementData advertisement, scanResponse;
+    advertisement.setFlags(ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT);
+    uint8_t services[]{5, 0x03, 0, 0, 0, 0}; // Complete list of two 16-bit UUIDs.
+    write16(services + 2, CscService);
+    write16(services + 4, FtmsService);
+    advertisement.addData(std::string(reinterpret_cast<const char*>(services), sizeof(services)));
+    uint8_t machine[]{1, 0, 0}; // Available flag followed by the machine type.
+    write16(machine + 1, FtmsIndoorBikeType);
+    advertisement.setServiceData(BLEUUID(FtmsService),
+                                 std::string(reinterpret_cast<const char*>(machine), sizeof(machine)));
+    advertisement.setName(Name);
+    scanResponse.setAppearance(CadenceAppearance);
+    auto* advertising = BLEDevice::getAdvertising();
+    advertising->setAdvertisementData(advertisement);
+    advertising->setScanResponseData(scanResponse);
+    advertising->setScanResponse(true);
+  }
+
+  void beginCadence() {
     auto* service = server_->createService(BLEUUID(CscService));
     auto* feature = service->createCharacteristic(BLEUUID(CscFeature), BLECharacteristic::PROPERTY_READ);
     uint16_t mask = CrankSupported;
     feature->setValue(mask);
     measurement_ = service->createCharacteristic(BLEUUID(CscMeasurement), BLECharacteristic::PROPERTY_NOTIFY);
-    subscription_ = new BLE2902();
-    measurement_->addDescriptor(subscription_);
+    crankSubscription_ = new BLE2902();
+    measurement_->addDescriptor(crankSubscription_);
     service->start();
-    server_->setCallbacks(this);
+  }
 
-    BLEAdvertisementData advertisement;
-    advertisement.setFlags(ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT);
-    advertisement.setCompleteServices(BLEUUID(CscService));
-    advertisement.setAppearance(CadenceAppearance);
-    advertisement.setName(Name);
-    BLEDevice::getAdvertising()->setAdvertisementData(advertisement);
-    BLEDevice::getAdvertising()->setScanResponse(false);
+  void beginFitnessMachine() {
+    auto* service = server_->createService(BLEUUID(FtmsService));
+    auto* feature = service->createCharacteristic(BLEUUID(FtmsFeature), BLECharacteristic::PROPERTY_READ);
+    uint8_t bytes[IndoorBikeData::FeatureBytes];
+    IndoorBikeData::features(bytes);
+    feature->setValue(bytes, sizeof(bytes));
+    indoorBike_ = service->createCharacteristic(BLEUUID(FtmsIndoorBikeData), BLECharacteristic::PROPERTY_NOTIFY);
+    bikeSubscription_ = new BLE2902();
+    indoorBike_->addDescriptor(bikeSubscription_);
+    service->start();
   }
 };
 }} // namespace circle::bike

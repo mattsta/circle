@@ -81,8 +81,10 @@ public:
     ride_.advance(now);
     if (demo_.active()) demo_.tick(now);
     if (action_ != PressGesture::None) handleButton(now);
-    activeRide().record(settings_, available(now), cadence(now));
-    bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), available(now)), crank_);
+    const bool ready = available(now);
+    const float rpm = cadence(now);
+    activeRide().record(settings_, ready, rpm);
+    bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), ready), crank_, ride_, settings_, rpm);
   }
 
   template<class Canvas>

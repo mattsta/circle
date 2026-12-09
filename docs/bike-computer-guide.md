@@ -68,7 +68,7 @@ the Speed page should read around 60 RPM after two turns.
 uv run circle monitor --board my-dial --seconds 30
 ```
 
-## Pair a Bluetooth cadence collector
+## Pair a Bluetooth fitness collector
 
 In **Wired** or **Remote** mode, hold the dial, turn to **Bluetooth**, and click
 to enable it. Bluetooth starts off on a fresh install. The display advertises
@@ -76,6 +76,14 @@ as **Circle Bike** and accepts one Bluetooth collector at a time. On Apple Watch
 open **Settings → Bluetooth → Health Devices**, select **Circle Bike**, then start
 an **Indoor Cycle** workout. The collector gets crank timing as you pedal, even
 when Circle's local ride timer is paused. [Apple Watch cycling guide](https://support.apple.com/guide/watch/go-cycling-apd4cbc876c7/watchos)
+
+For an app that accepts read-only Bluetooth Fitness Machine Service (FTMS) data,
+pair **Circle Bike** as an indoor bike and click Circle's dial to start the local
+ride. FTMS reports cadence, virtual speed, distance and elapsed time using
+Circle's **Meters / Turn** setting. Pausing on Circle holds time and distance
+and reports zero speed and cadence through FTMS. With the distance scale off,
+only the cadence service sends data. Apps that require power or trainer controls
+may skip the bike. [Bluetooth FTMS specification](https://www.bluetooth.com/specifications/specs/fitness-machine-service-1-0-1/)
 
 Bluetooth suspends readings during Demo and while a remote sensor is missing.
 Select **Bluetooth** again to turn it off and disconnect the collector. If a
