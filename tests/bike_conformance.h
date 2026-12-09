@@ -40,6 +40,28 @@ void bikeChecks() {
   assert(pulses.read(6984).turns == 3 && pulses.read(6984).pedalingMs == 1000);
   assert(pulses.read(6984).periodMs == 0);
 
+  PulseCounter cadencePulses;
+  Ride pace;
+  cadencePulses.close(100);
+  pace.sample(1, cadencePulses.read(100), 100);
+  pace.toggle(100, true);
+  cadencePulses.close(1100);
+  pace.sample(1, cadencePulses.read(1100), 1100);
+  assert(pace.cadence() == 60);
+  cadencePulses.close(1600);
+  pace.sample(1, cadencePulses.read(1600), 1600);
+  assert(pace.cadence() == 80);
+  pace.sample(1, cadencePulses.read(1700), 1700);
+  assert(pace.cadence() == 80 && pace.cadence(650) == 80);
+  assert(pace.cadence(900) == 60 && pace.cadence(3900) == 0);
+  assert(pace.turns == 2 && pace.pedalingMs == 1500);
+  cadencePulses.close(6600);
+  pace.sample(1, cadencePulses.read(6600), 6600);
+  assert(pace.cadence() == 0 && pace.turns == 3 && pace.pedalingMs == 1500);
+  cadencePulses.close(7600);
+  pace.sample(1, cadencePulses.read(7600), 7600);
+  assert(pace.cadence() == 60);
+
   const uint8_t mac[]{1, 2, 3, 4, 5, 6}, other[]{2, 2, 3, 4, 5, 6};
   uint8_t bytes[Reading::Bytes], frame[MaxFrame];
   sample.encode(bytes);

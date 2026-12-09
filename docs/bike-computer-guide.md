@@ -70,9 +70,11 @@ uv run circle monitor --board my-dial --seconds 30
 
 ## Set distance and calorie estimates
 
-The reed switch supplies pedal turns and their timing. Cadence uses the time
-between closures. Bounce is filtered by accepting at most one closure per 200 ms.
-Cadence drops to zero when the last closure is at least four seconds old.
+The reed switch supplies pedal turns and their timing. Bounce is filtered by
+accepting at most one closure per 200 ms. The Speed page smooths the time between
+valid turns so the reading moves gradually as you pedal faster or slower. When a
+turn is overdue, the reading falls toward zero and reaches zero after four seconds
+without a closure. Distance and the Console calorie model use the counted turns.
 
 **Meters / Turn** sets the virtual distance scale in 0.1 m steps. Set it in
 **Setup** before starting a ride. Without a scale the display uses RPM and pedal

@@ -200,8 +200,9 @@ private:
 
   float cadence(uint32_t now) const {
     if (!available(now)) return 0;
-    if (demo_.active()) return demo_.reading.rpm();
-    return reading_.rpm(settings_.mode() == Mode::Remote ? uint32_t(now - remote_.heard) : 0);
+    const Mode mode = source();
+    if (mode == Mode::Send) return reading_.rpm();
+    return activeRide().cadence(mode == Mode::Remote ? uint32_t(now - remote_.heard) : 0);
   }
 
   const char* status(uint32_t now) const {

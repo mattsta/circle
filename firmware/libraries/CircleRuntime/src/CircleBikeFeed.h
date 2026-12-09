@@ -12,11 +12,13 @@ struct Reading {
   uint16_t ageMs = UINT16_MAX, periodMs = 0;
   static constexpr uint16_t Bytes = 13;
 
-  float rpm(uint32_t elapsed = 0) const {
+  float rpm(uint32_t elapsed = 0, float periodEstimateMs = 0) const {
     if (!periodMs || elapsed >= MaximumPeriod || ageMs + elapsed >= MaximumPeriod) return 0;
-    // Let the displayed cadence fall if the next revolution is overdue.
-    uint32_t age = ageMs + elapsed;
-    return 60000.f / (age > periodMs ? age : periodMs);
+    const float period = periodEstimateMs > 0 ? periodEstimateMs : periodMs;
+    const float due = period > periodMs ? period : periodMs;
+    const uint32_t age = ageMs + elapsed;
+    const float overdue = age > due ? age - due : 0;
+    return 60000.f / (period + overdue);
   }
 
   void encode(uint8_t* data) const {

@@ -51,6 +51,11 @@ public:
   uint64_t elapsedMs = 0, turns = 0, pedalingMs = 0;
 
   void sample(uint32_t session, const Reading& reading, uint32_t now) {
+    // Smooth each new period once. Repeated reads and radio heartbeats have no new timing.
+    if (!reading.periodMs || reading.ageMs >= MaximumPeriod) cadencePeriod_ = 0;
+    else if (!cadencePeriod_ || session != session_) cadencePeriod_ = reading.periodMs;
+    else if (reading.turns != previous_.turns) cadencePeriod_ = (cadencePeriod_ + reading.periodMs) * .5f;
+
     if (running && baseline_) {
       if (session != session_) {
         interrupted = true;
@@ -98,6 +103,7 @@ public:
     last_ = now;
   }
 
+  float cadence(uint32_t elapsed = 0) const { return previous_.rpm(elapsed, cadencePeriod_); }
   float km(const Settings& settings) const { return turns * settings.metersPerTurn() / 1000.f; }
   float kcal(const Settings& settings) const {
     return settings.consoleCalories() ? turns * Settings::ConsoleKcalPerTurn :
@@ -118,6 +124,7 @@ public:
 private:
   uint32_t last_ = 0, boundary_ = 0, session_ = 0;
   Reading previous_;
+  float cadencePeriod_ = 0;
   bool baseline_ = false, trim_ = false;
   uint64_t lastPoint_ = 0;
   Point history_[HistorySize]{};
