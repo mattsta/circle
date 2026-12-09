@@ -66,6 +66,15 @@ def main() -> int:
         "protocol", help="Check portable host/firmware wire compatibility"
     )
     protocol.add_subparsers(dest="protocol_command", required=True).add_parser("check")
+    bike = commands.add_parser("bike", help="Check the bike computer")
+    bike_sub = bike.add_subparsers(dest="bike_command", required=True)
+    bluetooth_check = bike_sub.add_parser(
+        "bluetooth-check", help="Verify CSC and FTMS over BLE on macOS"
+    )
+    bluetooth_check.add_argument("--seconds", type=float, default=15)
+    bluetooth_check.add_argument(
+        "--build-only", action="store_true", help="Build without using Bluetooth"
+    )
     release = commands.add_parser(
         "release", help="Package, plan, deploy, or roll back immutable releases"
     )
@@ -141,6 +150,11 @@ def main() -> int:
 
 
 def dispatch(args: argparse.Namespace, root: Path) -> int:
+    if args.command == "bike":
+        from circle.bike_bluetooth import check
+
+        print(check(root, args.seconds, build_only=args.build_only))
+        return 0
     if args.command == "metrics":
         from circle.metrics.cli import dispatch as operate_metrics
 

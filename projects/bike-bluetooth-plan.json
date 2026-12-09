@@ -45,5 +45,13 @@
     "disconnect": "Disconnect the collector while still pedaling, reconnect, and check cadence resumes without restarting the display. Repeat with an ESP-NOW source interruption before claiming simultaneous radio behavior.",
     "privacy": "Check that a fresh device does not advertise until enabled, and confirm that local Demo does not export synthetic readings.",
     "client_scope": "Distinguish discovery, live sample delivery, app recording and HealthKit import. Record hardware observations only for stages actually tested."
-  }
+  },
+  "observations": [
+    {
+      "release": "0.2.0",
+      "client": "macOS CoreBluetooth",
+      "result": "Discovered the advertised CSC and FTMS services, read both feature values and received two stationary measurements from each service on a physical CrowPanel.",
+      "private_capture": ".circle/runs/20261209T024032Z-bike-bluetooth-26f318c3/bluetooth.json"
+    }
+  ]
 }

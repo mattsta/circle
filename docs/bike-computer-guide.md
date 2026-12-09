@@ -89,6 +89,12 @@ Bluetooth suspends readings during Demo and while a remote sensor is missing.
 Select **Bluetooth** again to turn it off and disconnect the collector. If a
 second app cannot discover the bike, disconnect the first collector and retry.
 
+On a Mac with Swift Command Line Tools, `uv run circle bike bluetooth-check`
+discovers both profiles, reads their features, and records two notifications
+from each. Enable Bluetooth on Circle with calibration set, then run the check
+before pairing a Watch or phone. It can verify an idle bike. macOS may ask for
+Bluetooth permission when the check starts.
+
 ## Set distance and calorie estimates
 
 The reed switch supplies pedal turns and their timing. Bounce is filtered by
