@@ -1,4 +1,5 @@
 #pragma once
+#include <CircleBikeBluetoothData.h>
 #include <CircleBikeRender.h>
 #include <cassert>
 #include <cstdio>
@@ -28,6 +29,42 @@ struct BikeCanvas {
 void bikeChecks() {
   using namespace circle;
   using namespace circle::bike;
+  uint8_t csc[CrankStream::Bytes];
+  auto expectCrank = [&](const CrankStream& stream, uint16_t turns, uint16_t tick) {
+    stream.encode(csc);
+    assert(csc[0] == 2 && read16(csc + 1) == turns && read16(csc + 3) == tick);
+  };
+  CrankStream crank;
+  Reading crankReading;
+  crank.sample(crankReading, 62000, 62000);
+  expectCrank(crank, 0, 0);
+  crankReading.turns = 1; crankReading.ageMs = 10;
+  crank.sample(crankReading, 63010, 63010);
+  expectCrank(crank, 1, 64512);
+  crankReading.turns = 2; crankReading.ageMs = 20;
+  crank.sample(crankReading, 64020, 64032);
+  expectCrank(crank, 2, 0);
+  crank.sample(crankReading, 64320, 64500);
+  expectCrank(crank, 2, 0);
+  crankReading.turns = 65536;
+  crank.sample(crankReading, 66020, 66025);
+  expectCrank(crank, 0, 2048);
+  crank.changeSource();
+  crankReading.turns = UINT32_MAX;
+  crank.sample(crankReading, UINT32_MAX - 100, 67050);
+  expectCrank(crank, 0, 2048);
+  crankReading.turns = 0; crankReading.ageMs = 0;
+  crank.sample(crankReading, UINT32_MAX - 50, 68005);
+  expectCrank(crank, 1, 4096);
+  crankReading.turns = 1;
+  crank.sample(crankReading, 949, 69200);
+  expectCrank(crank, 2, 5120);
+  assert(publishesBikeData(Mode::Wired, false, true));
+  assert(publishesBikeData(Mode::Remote, false, true));
+  assert(!publishesBikeData(Mode::Remote, false, false));
+  assert(!publishesBikeData(Mode::Wired, true, true));
+  assert(!publishesBikeData(Mode::Send, false, true));
+
   PulseCounter pulses;
   assert(pulses.read(0).ageMs == UINT16_MAX);
   pulses.close(0xfffffff0);

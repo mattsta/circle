@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <esp_system.h>
+#include "CircleBikeBluetooth.h"
 #include "CircleBikeRender.h"
 #include "CircleEspNow.h"
 #include "CircleInteraction.h"
@@ -37,8 +38,10 @@ private:
 class Runtime {
 public:
   void begin(uint8_t reedPin) {
-    if (prefs_.begin("circle-bike-v1", false) && !loadSettings("settings-v2", false))
-      loadSettings("settings", true);
+    if (prefs_.begin("circle-bike-v1", false)) {
+      if (!loadSettings("settings-v2", false)) loadSettings("settings", true);
+      bluetoothEnabled_ = prefs_.getBool("bluetooth", false);
+    }
     reed_.begin(reedPin);
     setSource();
   }
@@ -71,11 +74,15 @@ public:
     if (mode == Mode::Remote) receive(now);
     else reading_ = reed_.read(now);
     if (mode == Mode::Send) send(now);
-    if (mode == Mode::Wired) ride_.sample(1, reading_, now);
+    if (mode == Mode::Wired) {
+      ride_.sample(1, reading_, now);
+      crank_.sample(reading_, now, now);
+    }
     ride_.advance(now);
     if (demo_.active()) demo_.tick(now);
     if (action_ != PressGesture::None) handleButton(now);
     activeRide().record(settings_, available(now), cadence(now));
+    bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), available(now)), crank_);
   }
 
   template<class Canvas>
@@ -98,7 +105,7 @@ public:
   }
 
   void report(uint32_t now) {
-    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 320) return;
+    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 352) return;
     reported_ = now;
     const bool ready = available(now);
     char rpm[16];
@@ -107,17 +114,18 @@ public:
     const Ride& ride = activeRide();
     Serial.printf("{\"app\":\"bike-computer\",\"source\":\"%s\",\"source_ready\":%s,"
                   "\"rpm\":%s,\"source_turns\":%lu,\"ride_turns\":%llu,\"elapsed_ms\":%llu,"
-                  "\"pedaling_ms\":%llu,\"interrupted\":%s,\"meters_per_turn\":%.1f,\"calorie_model\":\"%s\"}\n",
+                  "\"pedaling_ms\":%llu,\"interrupted\":%s,\"meters_per_turn\":%.1f,\"calorie_model\":\"%s\","
+                  "\"bluetooth\":\"%s\"}\n",
                   sourceName(source()), ready ? "true" : "false", rpm,
                   static_cast<unsigned long>((demo_.active() ? demo_.reading : reading_).turns),
                   static_cast<unsigned long long>(ride.turns), static_cast<unsigned long long>(ride.elapsedMs),
                   static_cast<unsigned long long>(ride.pedalingMs), ride.interrupted ? "true" : "false",
                   settings_.metersPerTurn(), settings_.consoleCalories() ? "console" :
-                                            settings_.caloriesAvailable() ? "effort" : "off");
+                                            settings_.caloriesAvailable() ? "effort" : "off", bluetooth_.state());
   }
 
 private:
-  enum : uint8_t { TryDemo = Settings::Fields, Reset, Done, MenuItems };
+  enum : uint8_t { TryDemo = Settings::Fields, BluetoothSetup, Reset, Done, MenuItems };
   static constexpr uint8_t Channel = 6;
   ReedInput reed_;
   DemoRide demo_;
@@ -125,12 +133,15 @@ private:
   Reading reading_;
   Settings settings_;
   Ride ride_;
+  Bluetooth bluetooth_;
+  CrankStream crank_;
   Preferences prefs_;
   PressGesture button_;
   DialMotion dial_;
   PressGesture::Event action_ = PressGesture::None;
   Page page_ = Page::Time;
   bool menu_ = false, editing_ = false, radioStarted_ = false, radioReady_ = false, saveFailed_ = false;
+  bool bluetoothEnabled_ = false;
   uint8_t menuIndex_ = 0;
   uint16_t draft_ = 0, sequence_ = 0;
   uint32_t session_ = 0, sent_ = 0, reported_ = 0;
@@ -144,7 +155,7 @@ private:
   }
 
   uint8_t menuItem() const {
-    const uint8_t order[]{Settings::Source, TryDemo, Settings::Distance, Settings::Mass, Settings::Effort,
+    const uint8_t order[]{Settings::Source, TryDemo, BluetoothSetup, Settings::Distance, Settings::Mass, Settings::Effort,
                          Settings::TimeGoal, Settings::DistanceGoal, Settings::CalorieGoal, Settings::Cadence,
                          Settings::Width, Reset, Done};
     return order[menuIndex_];
@@ -158,6 +169,8 @@ private:
     const Mode mode = settings_.mode();
     remote_ = RemoteFeed{};
     reading_ = Reading{};
+    crank_.changeSource();
+    bluetooth_.enable(bluetoothEnabled_ && mode != Mode::Send);
     if (mode != Mode::Remote && mode != Mode::Send) return;
     auto& radio = EspNowTransport::instance();
     if (!radioStarted_) radioStarted_ = radio.begin(Channel);
@@ -178,8 +191,11 @@ private:
     RadioPacket packet;
     for (int i = 0; i < 32 && EspNowTransport::instance().receive(packet); ++i) {
       View view{};
+      const auto previousSession = remote_.session;
       if (!decode(packet.data, packet.size, view) || !remote_.receive(packet.mac, view, now)) continue;
       reading_ = remote_.reading;
+      if (remote_.session != previousSession) crank_.changeSource();
+      crank_.sample(reading_, view.header.tick, now);
       ride_.sample(remote_.session, reading_, now);
     }
   }
@@ -231,6 +247,13 @@ private:
     if (demo_.active()) { demo_.leave(); menu_ = false; return; }
     const uint8_t item = menuItem();
     if (item == TryDemo) { demo_.enter(now); menu_ = false; return; }
+    if (item == BluetoothSetup) {
+      if (settings_.mode() == Mode::Send) return;
+      bluetoothEnabled_ = !bluetoothEnabled_;
+      bluetooth_.enable(bluetoothEnabled_);
+      saveFailed_ = prefs_.putBool("bluetooth", bluetoothEnabled_) != 1;
+      return;
+    }
     if (item == Done) { menu_ = false; return; }
     if (item == Reset) { ride_ = Ride{}; menu_ = false; return; }
     if (ride_.started && item <= Settings::Effort) return;
@@ -250,7 +273,7 @@ private:
   void renderMenu(Canvas& canvas) const {
     const uint8_t item = menuItem();
     const char* labels[]{"INPUT", "METERS / TURN", "RIDER MASS", "CALORIE MODEL", "TIME GOAL", "DISTANCE GOAL",
-                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "TRY DEMO", "RESET RIDE", "DONE"};
+                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "TRY DEMO", "BLUETOOTH", "RESET RIDE", "DONE"};
     canvas.fillScreen(Black);
     centered(canvas, "SETUP", 37, 2, Blue);
     centered(canvas, labels[item], 65, 2);
@@ -265,6 +288,13 @@ private:
       else if (item == Settings::Distance || item == Settings::DistanceGoal)
         snprintf(text, sizeof(text), "%.1f %s", v / 10.f, item == Settings::Distance ? "M" : "KM");
       else snprintf(text, sizeof(text), "%d %s", v, units[item]);
+    }
+    if (item == BluetoothSetup) {
+      centered(canvas, settings_.mode() == Mode::Send ? "DISPLAY ONLY" : bluetoothEnabled_ ? "ON" : "OFF", 104, 2);
+      if (settings_.mode() != Mode::Send)
+        centered(canvas, bluetoothEnabled_ ? "CLICK TO TURN OFF" : "CLICK TO TURN ON", 151, 2, Muted);
+      centered(canvas, "HOLD TO EXIT", 179, 2, Muted);
+      return;
     }
     centered(canvas, text, 104, 3, editing_ ? Green : White);
     const char* note = ride_.started && item <= Settings::Effort ? "RESET TO EDIT" :
