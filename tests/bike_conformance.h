@@ -1,5 +1,6 @@
 #pragma once
 #include <CircleBikeBluetoothData.h>
+#include <CircleBikeLights.h>
 #include <CircleBikeRender.h>
 #include <cassert>
 #include <cstdio>
@@ -206,6 +207,34 @@ void bikeChecks() {
   settings.values[Settings::DistanceGoal] = 100;
   settings.values[Settings::CalorieGoal] = 50;
   settings.values[Settings::Cadence] = 60;
+
+  assert(settings.pace(0) == Pace::Unset && settings.pace(49) == Pace::Below);
+  assert(settings.pace(50) == Pace::InRange && settings.pace(70) == Pace::InRange);
+  assert(settings.pace(71) == Pace::Above);
+  Ride lightRide;
+  lightRide.toggle(0, false);
+  auto low = rideLights(lightRide, Pace::Below, BluetoothLight::Connected, false, false);
+  auto fast = rideLights(lightRide, Pace::Above, BluetoothLight::Connected, false, false);
+  auto inBand = rideLights(lightRide, Pace::InRange, BluetoothLight::Connected, false, false);
+  auto lost = rideLights(lightRide, Pace::InRange, BluetoothLight::Connected, true, true);
+  assert(low.rgb[0] && low.rgb[0] == inBand.rgb[0]);
+  assert(low.rgb[1] && !low.rgb[2] && !low.rgb[4]);
+  assert(fast.rgb[1] == fast.rgb[4] && fast.rgb[1] != low.rgb[1]);
+  assert(inBand.rgb[1] && inBand.rgb[1] == inBand.rgb[4]);
+  assert(lost.rgb[1] == low.rgb[1] && lost.rgb[4] == low.rgb[1] && !lost.rgb[2]);
+
+  GoalLight goal;
+  lightRide.elapsedMs = 1199000;
+  assert(!goal.tick(lightRide, settings, 0xfffffff0));
+  lightRide.elapsedMs = 1200000;
+  assert(goal.tick(lightRide, settings, 0xfffffff1));
+  const auto celebration = rideLights(lightRide, Pace::Below, BluetoothLight::Off, false, true);
+  assert(celebration.rgb[0] && celebration.rgb[0] == celebration.rgb[4]);
+  assert(goal.tick(lightRide, settings, 1184));
+  assert(!goal.tick(lightRide, settings, 1185));
+  assert(!goal.tick(lightRide, settings, 1186));
+  lightRide = Ride{};
+  assert(!goal.tick(lightRide, settings, 1187));
 
   Ride ride;
   PulseCounter local;

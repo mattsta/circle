@@ -5,6 +5,7 @@ namespace circle { namespace bike {
 enum class Mode : uint16_t { Wired, Remote, Send, Demo };
 enum class Page : uint8_t { Time, Speed, Distance, Calories };
 enum class EffortLevel : uint16_t { Off, Light, Moderate, Hard, Console };
+enum class Pace { Unset, Below, InRange, Above };
 
 struct Settings {
   enum Field : uint8_t { Source, Distance, Mass, Effort, TimeGoal, DistanceGoal, CalorieGoal,
@@ -33,6 +34,12 @@ struct Settings {
   Mode mode() const { return Mode(values[Source]); }
   float metersPerTurn() const { return values[Distance] / 10.f; }
   float speedKmh(float rpm) const { return rpm * metersPerTurn() * .06f; }
+  Pace pace(float rpm) const {
+    const int target = values[Cadence], width = values[Width];
+    if (!target || rpm <= 0) return Pace::Unset;
+    if (rpm < target - width) return Pace::Below;
+    return rpm > target + width ? Pace::Above : Pace::InRange;
+  }
   EffortLevel effort() const { return EffortLevel(values[Effort]); }
   bool consoleCalories() const { return effort() == EffortLevel::Console; }
   float activeKcalPerMs() const {

@@ -15,8 +15,11 @@ public:
   const char* state() const {
     if (!enabled_) return "off";
     if (!measurement_) return "error";
-    return connection_.load() == Disconnected ? "ready" : "connected";
+    return connected() ? "connected" : "ready";
   }
+
+  bool ready() const { return enabled_ && measurement_; }
+  bool connected() const { return ready() && connection_.load() != Disconnected; }
 
   void tick(uint32_t now, bool available, const CrankStream& crank, const Ride& ride,
             const Settings& settings, float rpm) {

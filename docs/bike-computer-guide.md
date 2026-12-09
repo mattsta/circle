@@ -36,6 +36,28 @@ Speed, calibrated distance, and calories show roughly the last two minutes of a
 ride. Distance and calorie charts show cumulative totals. A goal adds a progress
 ring and keeps counting after you reach it. Set any goal to zero to turn it off.
 
+## Read the base lights
+
+The small CrowPanel has five individually addressable RGB LEDs on GPIO48 and a
+separate power indicator on GPIO40. One base light is reserved for Bluetooth
+except during a goal signal. If the base is too bright, hold the dial and turn
+off **Ride Lights**.
+[Elecrow board guide](https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display_Arduino_lesson1.html)
+
+| Pattern                                | Meaning                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| One blue light                         | Dim while Bluetooth is discoverable, brighter while a collector is connected. |
+| One amber light                        | Cadence below your target band.                                               |
+| Four green lights                      | Cadence in range.                                                             |
+| Two red lights                         | Cadence above your target band.                                               |
+| Two amber lights                       | Waiting for a remote sensor or its link has dropped.                          |
+| One teal light or two dim white lights | Ride running without a pace reading, or ride paused, respectively.            |
+| All five lights briefly green          | You reached a time, distance, or calorie goal during the ride.                |
+
+To preview the pace lights without a sensor, set **Target Cadence** to 80 and
+**Band Half Width** to 10, then start **Try Demo**. The demo cycles below, inside,
+and above the band before resting.
+
 ## Connect the reed switch
 
 Disconnect the reed switch from the original bike console. Use a continuity meter

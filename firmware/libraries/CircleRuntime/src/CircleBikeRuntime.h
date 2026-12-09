@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include <esp_system.h>
 #include "CircleBikeBluetooth.h"
+#include "CircleBikeLights.h"
 #include "CircleBikeRender.h"
 #include "CircleEspNow.h"
 #include "CircleInteraction.h"
@@ -41,6 +42,7 @@ public:
     if (prefs_.begin("circle-bike-v1", false)) {
       if (!loadSettings("settings-v2", false)) loadSettings("settings", true);
       bluetoothEnabled_ = prefs_.getBool("bluetooth", false);
+      lightsEnabled_ = prefs_.getBool("ride-lights", true);
     }
     reed_.begin(reedPin);
     setSource();
@@ -87,6 +89,18 @@ public:
     bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), ready), crank_, ride_, settings_, rpm);
   }
 
+  LightFrame lights(uint32_t now) {
+    const Ride& currentRide = activeRide();
+    auto& notice = demo_.active() ? demoGoal_ : liveGoal_;
+    const bool goal = notice.tick(currentRide, settings_, now);
+    if (!lightsEnabled_) return {};
+    BluetoothLight link = BluetoothLight::Off;
+    if (!demo_.active() && bluetooth_.ready())
+      link = bluetooth_.connected() ? BluetoothLight::Connected : BluetoothLight::Ready;
+    return rideLights(currentRide, settings_.pace(cadence(now)), link,
+                      source() == Mode::Remote && !available(now), goal);
+  }
+
   template<class Canvas>
   void render(Canvas& canvas, uint32_t now) const {
     if (menu_) {
@@ -127,7 +141,7 @@ public:
   }
 
 private:
-  enum : uint8_t { TryDemo = Settings::Fields, BluetoothSetup, Reset, Done, MenuItems };
+  enum : uint8_t { TryDemo = Settings::Fields, BluetoothSetup, LightsSetup, Reset, Done, MenuItems };
   static constexpr uint8_t Channel = 6;
   ReedInput reed_;
   DemoRide demo_;
@@ -137,13 +151,14 @@ private:
   Ride ride_;
   Bluetooth bluetooth_;
   CrankStream crank_;
+  GoalLight demoGoal_, liveGoal_;
   Preferences prefs_;
   PressGesture button_;
   DialMotion dial_;
   PressGesture::Event action_ = PressGesture::None;
   Page page_ = Page::Time;
   bool menu_ = false, editing_ = false, radioStarted_ = false, radioReady_ = false, saveFailed_ = false;
-  bool bluetoothEnabled_ = false;
+  bool bluetoothEnabled_ = false, lightsEnabled_ = true;
   uint8_t menuIndex_ = 0;
   uint16_t draft_ = 0, sequence_ = 0;
   uint32_t session_ = 0, sent_ = 0, reported_ = 0;
@@ -157,9 +172,9 @@ private:
   }
 
   uint8_t menuItem() const {
-    const uint8_t order[]{Settings::Source, TryDemo, BluetoothSetup, Settings::Distance, Settings::Mass, Settings::Effort,
-                         Settings::TimeGoal, Settings::DistanceGoal, Settings::CalorieGoal, Settings::Cadence,
-                         Settings::Width, Reset, Done};
+    const uint8_t order[]{Settings::Source, TryDemo, BluetoothSetup, LightsSetup, Settings::Distance,
+                         Settings::Mass, Settings::Effort, Settings::TimeGoal, Settings::DistanceGoal,
+                         Settings::CalorieGoal, Settings::Cadence, Settings::Width, Reset, Done};
     return order[menuIndex_];
   }
 
@@ -256,6 +271,11 @@ private:
       saveFailed_ = prefs_.putBool("bluetooth", bluetoothEnabled_) != 1;
       return;
     }
+    if (item == LightsSetup) {
+      lightsEnabled_ = !lightsEnabled_;
+      saveFailed_ = prefs_.putBool("ride-lights", lightsEnabled_) != 1;
+      return;
+    }
     if (item == Done) { menu_ = false; return; }
     if (item == Reset) { ride_ = Ride{}; menu_ = false; return; }
     if (ride_.started && item <= Settings::Effort) return;
@@ -275,7 +295,8 @@ private:
   void renderMenu(Canvas& canvas) const {
     const uint8_t item = menuItem();
     const char* labels[]{"INPUT", "METERS / TURN", "RIDER MASS", "CALORIE MODEL", "TIME GOAL", "DISTANCE GOAL",
-                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "TRY DEMO", "BLUETOOTH", "RESET RIDE", "DONE"};
+                         "CALORIE GOAL", "TARGET CADENCE", "BAND HALF WIDTH", "TRY DEMO", "BLUETOOTH", "RIDE LIGHTS",
+                         "RESET RIDE", "DONE"};
     canvas.fillScreen(Black);
     centered(canvas, "SETUP", 37, 2, Blue);
     centered(canvas, labels[item], 65, 2);
@@ -291,10 +312,11 @@ private:
         snprintf(text, sizeof(text), "%.1f %s", v / 10.f, item == Settings::Distance ? "M" : "KM");
       else snprintf(text, sizeof(text), "%d %s", v, units[item]);
     }
-    if (item == BluetoothSetup) {
-      centered(canvas, settings_.mode() == Mode::Send ? "DISPLAY ONLY" : bluetoothEnabled_ ? "ON" : "OFF", 104, 2);
-      if (settings_.mode() != Mode::Send)
-        centered(canvas, bluetoothEnabled_ ? "CLICK TO TURN OFF" : "CLICK TO TURN ON", 151, 2, Muted);
+    if (item == BluetoothSetup || item == LightsSetup) {
+      const bool allowed = item == LightsSetup || settings_.mode() != Mode::Send;
+      const bool on = item == LightsSetup ? lightsEnabled_ : bluetoothEnabled_;
+      centered(canvas, !allowed ? "DISPLAY ONLY" : on ? "ON" : "OFF", 104, 2);
+      if (allowed) centered(canvas, on ? "CLICK TO TURN OFF" : "CLICK TO TURN ON", 151, 2, Muted);
       centered(canvas, "HOLD TO EXIT", 179, 2, Muted);
       return;
     }

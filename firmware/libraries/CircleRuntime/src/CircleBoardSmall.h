@@ -10,9 +10,7 @@
 #include <CircleGardenRuntime.h>
 #endif
 #include <CircleGardenInputs.h>
-#ifndef CIRCLE_BIKE
 #include <Adafruit_NeoPixel.h>
-#endif
 
 class Display : public lgfx::LGFX_Device {
   lgfx::Bus_SPI bus;
@@ -38,8 +36,8 @@ circle::gallery::Runtime garden(2);
 circle::garden::Runtime garden(2);
 #endif
 circle::garden::Encoder encoder;
-#ifndef CIRCLE_BIKE
 Adafruit_NeoPixel ambientLeds(5,48,NEO_GRB+NEO_KHZ800);
+#ifndef CIRCLE_BIKE
 bool touchReady=false;
 #endif
 void IRAM_ATTR encoderEdge();
@@ -67,13 +65,14 @@ void setup() {
   Wire1.beginTransmission(0x15); Wire1.write(0xFE); Wire1.write(0xFF); Wire1.endTransmission();
   touchReady=circle::garden::touchPresent(Wire1);
   garden.begin();
-  ambientLeds.begin(); ambientLeds.clear(); ambientLeds.show();
 #endif
+  ambientLeds.begin(); ambientLeds.clear(); ambientLeds.show();
 }
 void loop() {
   uint32_t now=millis();
 #ifdef CIRCLE_BIKE
-  static uint32_t frameTime=0;
+  static uint32_t frameTime=0, lightTime=0;
+  static circle::bike::LightFrame shown;
   bikeComputer.press(!digitalRead(41), now);
   bikeComputer.rotate(encoder.consume());
   bikeComputer.tick(now);
@@ -81,6 +80,15 @@ void loop() {
     frameTime=now;
     bikeComputer.render(canvas, now);
     canvas.pushSprite(0,0);
+  }
+  if (uint32_t(now-lightTime)>=50) {
+    lightTime=now;
+    const auto frame=bikeComputer.lights(now);
+    if (!(frame==shown)) {
+      for (uint8_t i=0;i<circle::bike::LightFrame::Pixels;++i) ambientLeds.setPixelColor(i,frame.rgb[i]);
+      ambientLeds.show();
+      shown=frame;
+    }
   }
   bikeComputer.report(now);
   delay(1);

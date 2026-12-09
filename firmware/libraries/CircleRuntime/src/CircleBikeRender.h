@@ -103,14 +103,11 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
       if (!available) snprintf(value, sizeof(value), "--");
       else snprintf(value, sizeof(value), meters ? "%.1f" : "%.0f", meters ? settings.speedKmh(rpm) : rpm);
       snprintf(label, sizeof(label), "%s", meters ? "VIRTUAL KM/H" : "RPM");
-      const int target = settings.values[Settings::Cadence];
-      const int width = settings.values[Settings::Width];
-      if (target && available && rpm > 0) {
-        const int low = target > width ? target - width : 0;
-        const int high = target + width;
-        color = rpm >= low && rpm <= high ? Green : Orange;
-        snprintf(detail, sizeof(detail), "%s PACE", rpm < low ? "BELOW" : rpm > high ? "ABOVE" : "IN RANGE");
-        fraction = rpm / high;
+      const Pace pace = available ? settings.pace(rpm) : Pace::Unset;
+      if (pace != Pace::Unset) {
+        color = pace == Pace::InRange ? Green : Orange;
+        snprintf(detail, sizeof(detail), "%s PACE", pace == Pace::Below ? "BELOW" : pace == Pace::Above ? "ABOVE" : "IN RANGE");
+        fraction = rpm / (settings.values[Settings::Cadence] + settings.values[Settings::Width]);
       } else if (meters && available) snprintf(detail, sizeof(detail), "%.0f RPM", rpm);
       else detail[0] = '\0';
       break;

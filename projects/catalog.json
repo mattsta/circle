@@ -4,7 +4,7 @@
     {
       "id": "bike-computer",
       "app_id": 268,
-      "version": "0.2.0",
+      "version": "0.2.1",
       "priority": 2,
       "title": "Exercise bike computer",
       "status": "firmware-development",
