@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "project": "bike-computer",
+  "goal": "Publish live bike readings to standard Bluetooth cycling collectors and verify a saved workout on the selected client.",
+  "target": "crowpanel-small",
+  "contract": "protocol/bike-bluetooth.json",
+  "architecture": {
+    "acquisition": "The reed switch supplies cumulative crank turns and the timestamp of the last closure. Wired mode samples the interrupt counter. Remote mode reads accepted ESP-NOW snapshots in the sender's clock domain.",
+    "ride": "The display owns ride start, pause, resume, reset, distance calibration and estimates. Bluetooth uses a read-only view of the existing ride model. CSC remains independent of the local workout because its collector owns recording.",
+    "transport": "Use the pinned Arduino ESP32 GATT server with a persistent Bluetooth enable setting that defaults to off. While enabled, advertise Circle Bike, accept one collector, and resume advertising on disconnect.",
+    "data_boundaries": "Publish crank data through CSC. Publish cadence, calibrated virtual speed and cumulative ride distance and elapsed time through FTMS. Calories stay on Circle. The synthetic demo stays local, stale remote input suspends measurements, and the server exposes no trainer controls.",
+    "dependencies": "Keep Arduino ESP32 2.0.14 and existing Circle Wire v1 frames. The GATT codec runs in native conformance checks and the radio adapter compiles only for the bike firmware."
+  },
+  "implementation": [
+    {
+      "id": "cadence",
+      "deliverable": "Cadence-only CSC service, opt-in Setup control, reconnect lifecycle and serial Bluetooth status.",
+      "acceptance": [
+        "Count and time encode in the standard five-byte notification, including both 16-bit rollovers.",
+        "Closing or resetting a local ride preserves the CSC stream. A changed input or rebooted sender establishes a fresh baseline without generating fake turns.",
+        "Turning Bluetooth off stops updates and disconnects the collector. Re-enabling permits reconnect without reboot."
+      ]
+    },
+    {
+      "id": "indoor-bike",
+      "deliverable": "Read-only FTMS Indoor Bike Data service on the same peripheral.",
+      "acceptance": [
+        "Advertise the Indoor Bike machine type and declare only implemented features. Keep the data within the default ATT notification budget.",
+        "Use the display's cadence and distance calibration. Preserve totals during pauses, and clear ride totals on a local reset.",
+        "Use exact flag combinations, units and bounds for stationary, running, paused and uncalibrated readings."
+      ]
+    },
+    {
+      "id": "verification",
+      "deliverable": "Packaged small-board release, current user instructions and a verifiable client test procedure.",
+      "acceptance": [
+        "Native tests cover encoding, normal and rollover timing, lost or replaced sources, default calibration, and demo isolation.",
+        "Build and boot on the registered small Circle, verify the firmware reports its Bluetooth state, and capture live Bluetooth evidence when a collector is available.",
+        "Connect in Apple Watch Health Devices, record an Indoor Cycle workout, and verify cadence in the saved record. On a compatible phone app, verify FTMS speed and distance, pause and reconnect. Record results by client and version."
+      ]
+    }
+  ],
+  "bench_cases": {
+    "baseline": "Run one turn per second for ten turns. Expect cadence near 60 RPM and virtual speed near 16.2 km/h. At the default scale, ten accepted turns during a running ride add 45 m.",
+    "disconnect": "Disconnect the collector while still pedaling, reconnect, and check cadence resumes without restarting the display. Repeat with an ESP-NOW source interruption before claiming simultaneous radio behavior.",
+    "privacy": "Check that a fresh device does not advertise until enabled, and confirm that local Demo does not export synthetic readings.",
+    "client_scope": "Distinguish discovery, live sample delivery, app recording and HealthKit import. Record hardware observations only for stages actually tested."
+  }
+}

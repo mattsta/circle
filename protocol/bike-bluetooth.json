@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "name": "Circle Bike Bluetooth LE interface",
+  "encoding": "Bluetooth GATT adopted services, little-endian fields",
+  "advertising": {
+    "local_name": "Circle Bike",
+    "connection_limit": 1,
+    "service_uuid_list": ["1816", "1826"],
+    "fitness_machine_service_data": {"uuid": "1826", "available_flag": 1, "machine_type_bits": "0x0020"},
+    "cadence_appearance": "0x0483"
+  },
+  "cycling_speed_and_cadence": {
+    "service": "1816",
+    "feature": {"uuid": "2A5C", "access": "read", "value": "0x0002"},
+    "measurement": {
+      "uuid": "2A5B",
+      "access": "notify with CCCD",
+      "bytes": 5,
+      "fields": ["flags_u8=0x02", "cumulative_crank_turns_u16", "last_crank_event_u16_in_1/1024_seconds"],
+      "count_semantics": "Modulo 65536, cumulative across rides and reconnects within one display boot. New acquisition streams establish a baseline; loss within the same stream recovers count deltas.",
+      "time_semantics": "Use differences between sensor event times for cadence, with a display-clock baseline for a new stream. Timestamp is unchanged without a new turn and wraps every 64 seconds."
+    }
+  },
+  "fitness_machine": {
+    "service": "1826",
+    "feature": {"uuid": "2ACC", "access": "read", "fitness_machine_bits": "0x00001006", "target_setting_bits": "0x00000000"},
+    "indoor_bike_data": {
+      "uuid": "2AD2",
+      "access": "notify with CCCD",
+      "bytes": 11,
+      "fields": ["flags_u16=0x0814", "instantaneous_speed_u16_in_0.01_km/h", "cadence_u16_in_0.5_rpm", "total_distance_u24_in_m", "elapsed_time_u16_in_s"],
+      "ride_semantics": "Read calibrated speed, distance, and elapsed time from the local ride. Idle or paused ride records use zero cadence and speed and retain distance and time. Skip FTMS updates if no distance calibration is set. Saturate cumulative fields at the maximum usable standard value."
+    }
+  },
+  "delivery": "Notify subscribed clients about once per second with current samples. Suspend updates during synthetic Demo or when a selected remote source becomes stale. Use the existing Circle console for device status and keep ESP-NOW transport unchanged.",
+  "references": [
+    "https://www.bluetooth.com/specifications/specs/cycling-speed-and-cadence-profile/",
+    "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/CSCS_v1.0/out/en/index-en.html",
+    "https://www.bluetooth.com/specifications/specs/fitness-machine-service-1-0-1/",
+    "https://support.apple.com/guide/watch/go-cycling-apd4cbc876c7/watchos",
+    "https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/cyclingcadence"
+  ]
+}
