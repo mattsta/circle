@@ -188,7 +188,11 @@ void bikeChecks() {
 
   DemoRide demo;
   assert(!demo.active());
-  demo.enter(100);
+  demo.enter(100, defaults);
+  assert(!defaults.values[Settings::Cadence] && demo.settings.values[Settings::Cadence] == 80);
+  assert(demo.settings.values[Settings::Width] == 10);
+  const auto preview = lightPreview();
+  for (auto pixel : preview.rgb) assert(pixel);
   demo.tick(100);
   demo.ride.toggle(100, true);
   demo.tick(1150);
@@ -196,8 +200,22 @@ void bikeChecks() {
   assert(demo.active() && demo.ride.turns == 2 && demo.reading.rpm() > 0);
   demo.leave();
   assert(!demo.active() && trial.turns == 200);
-  demo.enter(3000);
+  demo.enter(3000, defaults);
   assert(demo.active() && demo.ride.turns == 0 && !demo.ride.started);
+  bool sawBelow = false, sawInRange = false, sawAbove = false;
+  for (uint32_t now = 3020; now < 51000; now += 20) {
+    demo.tick(now);
+    const auto pace = demo.settings.pace(demo.ride.cadence());
+    sawBelow |= pace == Pace::Below;
+    sawInRange |= pace == Pace::InRange;
+    sawAbove |= pace == Pace::Above;
+  }
+  assert(sawBelow && sawInRange && sawAbove);
+  Settings customDemo;
+  customDemo.values[Settings::Cadence] = 65;
+  customDemo.values[Settings::Width] = 0;
+  demo.enter(51000, customDemo);
+  assert(demo.settings.values[Settings::Cadence] == 65 && demo.settings.values[Settings::Width] == 0);
 
   Settings settings;
   settings.values[Settings::Distance] = 50;

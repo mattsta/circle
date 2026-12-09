@@ -85,19 +85,22 @@ public:
     if (action_ != PressGesture::None) handleButton(now);
     const bool ready = available(now);
     const float rpm = cadence(now);
-    activeRide().record(settings_, ready, rpm);
+    activeRide().record(activeSettings(), ready, rpm);
     bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), ready), crank_, ride_, settings_, rpm);
   }
 
   LightFrame lights(uint32_t now) {
     const Ride& currentRide = activeRide();
+    const Settings& currentSettings = activeSettings();
     auto& notice = demo_.active() ? demoGoal_ : liveGoal_;
-    const bool goal = notice.tick(currentRide, settings_, now);
+    const bool goal = notice.tick(currentRide, currentSettings, now);
     if (!lightsEnabled_) return {};
+    if (demo_.active() ? !menu_ && !currentRide.started : menu_ && menuItem() == LightsSetup)
+      return lightPreview();
     BluetoothLight link = BluetoothLight::Off;
     if (!demo_.active() && bluetooth_.ready())
       link = bluetooth_.connected() ? BluetoothLight::Connected : BluetoothLight::Ready;
-    return rideLights(currentRide, settings_.pace(cadence(now)), link,
+    return rideLights(currentRide, currentSettings.pace(cadence(now)), link,
                       source() == Mode::Remote && !available(now), goal);
   }
 
@@ -116,7 +119,7 @@ public:
       centered(canvas, radioReady_ ? "CHANNEL 6" : "RADIO ERROR", 152, 2);
       centered(canvas, "HOLD: SETUP", 186, 2, Muted);
     } else {
-      renderRide(canvas, settings_, activeRide(), page_, cadence(now), available(now), status(now));
+      renderRide(canvas, activeSettings(), activeRide(), page_, cadence(now), available(now), status(now));
     }
   }
 
@@ -181,6 +184,7 @@ private:
   Mode source() const { return demo_.active() ? Mode::Demo : settings_.mode(); }
   Ride& activeRide() { return demo_.active() ? demo_.ride : ride_; }
   const Ride& activeRide() const { return demo_.active() ? demo_.ride : ride_; }
+  const Settings& activeSettings() const { return demo_.active() ? demo_.settings : settings_; }
 
   void setSource() {
     const Mode mode = settings_.mode();
@@ -263,7 +267,7 @@ private:
     }
     if (demo_.active()) { demo_.leave(); menu_ = false; return; }
     const uint8_t item = menuItem();
-    if (item == TryDemo) { demo_.enter(now); menu_ = false; return; }
+    if (item == TryDemo) { demo_.enter(now, settings_); menu_ = false; return; }
     if (item == BluetoothSetup) {
       if (settings_.mode() == Mode::Send) return;
       bluetoothEnabled_ = !bluetoothEnabled_;
@@ -316,6 +320,7 @@ private:
       const bool allowed = item == LightsSetup || settings_.mode() != Mode::Send;
       const bool on = item == LightsSetup ? lightsEnabled_ : bluetoothEnabled_;
       centered(canvas, !allowed ? "DISPLAY ONLY" : on ? "ON" : "OFF", 104, 2);
+      if (item == LightsSetup && on) centered(canvas, "COLOR PREVIEW", 126, 2, Muted);
       if (allowed) centered(canvas, on ? "CLICK TO TURN OFF" : "CLICK TO TURN ON", 151, 2, Muted);
       centered(canvas, "HOLD TO EXIT", 179, 2, Muted);
       return;

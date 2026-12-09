@@ -142,10 +142,15 @@ private:
 class DemoRide {
 public:
   bool active() const { return active_; }
-  void enter(uint32_t now) {
+  void enter(uint32_t now, const Settings& liveSettings) {
     *this = DemoRide{};
     active_ = true;
     started_ = edge_ = now;
+    settings = liveSettings;
+    if (!settings.values[Settings::Cadence]) {
+      settings.values[Settings::Cadence] = 80;
+      settings.values[Settings::Width] = 10;
+    }
   }
   void leave() { active_ = false; }
 
@@ -163,6 +168,7 @@ public:
 
   Ride ride;
   Reading reading;
+  Settings settings;
 
 private:
   PulseCounter pulses_;

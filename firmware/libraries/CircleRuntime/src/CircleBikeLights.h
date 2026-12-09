@@ -10,8 +10,18 @@ struct LightFrame {
   bool operator==(const LightFrame& other) const { return !memcmp(rgb, other.rgb, sizeof(rgb)); }
 };
 
+inline LightFrame lightPreview() {
+  LightFrame result;
+  result.rgb[0] = 0x001440;
+  result.rgb[1] = 0x402800;
+  result.rgb[2] = 0x004008;
+  result.rgb[3] = 0x002E28;
+  result.rgb[4] = 0x400500;
+  return result;
+}
+
 inline LightFrame rideLights(const Ride& ride, Pace pace, BluetoothLight bluetooth, bool linkMissing, bool goal) {
-  constexpr uint32_t Amber = 0x191000, Red = 0x1D0400, Green = 0x001B04;
+  constexpr uint32_t Amber = 0x2C1B00, Red = 0x2D0500, Green = 0x002C05;
   LightFrame result;
   if (goal && !linkMissing) {
     for (auto& pixel : result.rgb) pixel = Green;
@@ -19,8 +29,8 @@ inline LightFrame rideLights(const Ride& ride, Pace pace, BluetoothLight bluetoo
   }
 
   // Reserve the first pixel for Bluetooth. The remaining shapes also distinguish pace without color.
-  if (bluetooth == BluetoothLight::Ready) result.rgb[0] = 0x000309;
-  else if (bluetooth == BluetoothLight::Connected) result.rgb[0] = 0x000D1E;
+  if (bluetooth == BluetoothLight::Ready) result.rgb[0] = 0x000712;
+  else if (bluetooth == BluetoothLight::Connected) result.rgb[0] = 0x00142C;
   if (linkMissing) {
     result.rgb[1] = result.rgb[4] = Amber;
   } else if (ride.running) {
@@ -30,7 +40,7 @@ inline LightFrame rideLights(const Ride& ride, Pace pace, BluetoothLight bluetoo
       case Pace::InRange:
         for (uint8_t i = 1; i < LightFrame::Pixels; ++i) result.rgb[i] = Green;
         break;
-      case Pace::Unset: result.rgb[2] = 0x000D0A; break;
+      case Pace::Unset: result.rgb[2] = 0x001912; break;
     }
   } else if (ride.started) {
     result.rgb[2] = result.rgb[3] = 0x090909;
