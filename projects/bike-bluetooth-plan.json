@@ -52,6 +52,15 @@
       "client": "macOS CoreBluetooth",
       "result": "Discovered the advertised CSC and FTMS services, read both feature values and received two stationary measurements from each service on a physical CrowPanel.",
       "private_capture": ".circle/runs/20261209T024032Z-bike-bluetooth-26f318c3/bluetooth.json"
+    },
+    {
+      "release": "0.2.1",
+      "client": "macOS CoreBluetooth",
+      "result": "After the ride-light update, both services sent stationary notifications on two consecutive connections. The checks did not request a reboot between connections.",
+      "private_captures": [
+        ".circle/runs/20261209T024633Z-bike-bluetooth-7b3d770d/bluetooth.json",
+        ".circle/runs/20261209T024648Z-bike-bluetooth-5a8b892d/bluetooth.json"
+      ]
     }
   ]
 }
