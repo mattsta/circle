@@ -113,8 +113,9 @@ links to the schematic. Use the native USB port for the Circle console and updat
 - **Wired** reads the switch on the display at the handlebars.
 - **Send** reads the same switch wiring on a second small CrowPanel and publishes
   the turn counts on ESP-NOW channel 6. Set the handlebar display to **Remote**.
-  Run one sender nearby when starting Remote mode. The display follows the first
-  sender it hears until you re-enter Remote mode or reboot the display.
+- A [screenless ESP32-S3 sender](#use-a-screenless-sender) can also supply
+  **Remote** mode. Run one sender nearby when starting Remote. The display
+  follows the first sender it hears until you re-enter Remote mode or reboot it.
 
 In Remote mode, missing reports show **Sensor Lost**. If the sender stays powered
 and the ride keeps running, later reports recover cumulative turns after a gap.
@@ -129,6 +130,75 @@ the Speed page should read around 60 RPM after two turns.
 ```sh
 uv run circle monitor --board my-dial --seconds 30
 ```
+
+## Use a screenless sender
+
+The `esp32-s3-n8` build targets an ESP32-S3 with 8 MB flash and native USB,
+such as an ESP32-S3-DevKitC-1-N8R2. It uses no display or PSRAM. Connect an
+isolated, normally open reed contact between **GPIO4** and **GND** with the
+sender powered off. The firmware supplies the pull-up. Use a regulated 5 V USB
+supply for a development board, or a regulated 3.3 V supply for a bare module.
+[Espressif board guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html)
+
+```sh
+uv run circle project build bike-computer --board esp32-s3-n8
+uv run circle release create --board esp32-s3-n8 --build BUILD_DIRECTORY
+```
+
+Connect through native USB, find the sender's serial with `uv run circle devices`,
+and register it as a separate device. Use the registered name in the release
+plan, deployment, and monitor commands.
+
+```sh
+uv run circle inventory add --name bike-sensor --serial USB_SERIAL --model esp32-s3-n8
+uv run circle release plan --board bike-sensor --release RELEASE_DIRECTORY
+uv run circle release deploy --board bike-sensor --release RELEASE_DIRECTORY
+```
+
+Power the sender, select **Remote** on the display, wait for the sensor to
+connect, then start the ride. If the sender has already gone to sleep, move
+a pedal to wake it before starting the ride. The sender broadcasts four
+cumulative snapshots per second on channel 6 while awake. After 30 seconds
+without a turn it shuts down the radio and enters light sleep. **Sensor Lost**
+is expected during that pause.
+Pedaling wakes the same session, including the first closure. If the bike
+stopped with the contact closed, opening it wakes the sender and the next
+closure counts as a turn. Keep the receiver on to recover cumulative counts
+across the pause. The sender's USB log reports `source_turns`, `radio_ready`,
+and completed `light_sleeps`.
+
+### Power a screenless sender
+
+Use a 3.3 V supply sized for **at least 500 mA** on a bare module, including
+at the battery's low-voltage end. Wi-Fi transmit bursts can reach several
+hundred milliamps. A full LiPo reaches 4.2 V, so use a protected cell with
+a suitable charger and 3.3 V regulator. Two NiMH cells need a boost
+regulator. Two primary lithium cells need a buck-boost regulator to cover
+their voltage range. Keep a CR2032 for a lower-current design.
+[ESP32-S3 module datasheet](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf#page=27)
+· [LiPo cell specifications](https://www.adafruit.com/product/1578)
+· [CR2032 discharge data](https://energizer.com/wp-content/uploads/2025/01/cr2032.pdf)
+
+For one hour of pedaling per day, budget **70–110 mA awake** and **0.5–2 mA
+asleep** at the 3.3 V rail as starting assumptions for a low-overhead module
+carrier. That is about **0.27–0.52 Wh/day**. The table uses 80% of nominal
+battery energy to allow for conversion losses and cutoff. These are estimates
+for the sender alone. A development board's power LED and regulator can
+raise the sleep draw substantially.
+[ESP32-S3 chip current figures](https://documentation.espressif.com/esp32_s3_datasheet_en.pdf#page=66)
+
+| Battery                                                                    | Nominal energy | Estimated days at one hour of riding per day |
+| -------------------------------------------------------------------------- | -------------: | -------------------------------------------: |
+| Protected 500 mAh LiPo, 3.7 V                                              |        1.85 Wh |                                          3–6 |
+| Two 800 mAh NiMH AAA in series                                             |        1.92 Wh |                                          3–6 |
+| Two primary lithium AAA in series, assuming 1,100 mAh at the intended load |        3.30 Wh |                                         5–10 |
+| Two 2,000 mAh NiMH AA in series                                            |        4.80 Wh |                                         7–14 |
+
+A USB pack is convenient for bench testing. Use a port that keeps delivering
+power when the sender sleeps. To estimate lifetime for the installed board,
+measure average draw during a ride, then again after 30 seconds parked. Repeat
+standby with the reed open and held closed, and verify that the pack still
+powers the first turn after a long pause.
 
 ## Pair a Bluetooth fitness collector
 

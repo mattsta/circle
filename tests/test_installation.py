@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 from circle.group_simulation import simulate_group
 from circle.installation import command_text
 from circle.inventory import register
-from circle.workspace import hardware_model, write_json
+from circle.toolchain import build_settings
+from circle.workspace import board, build_board, hardware_model, write_json
 
 
 class InstallationTests(unittest.TestCase):
@@ -47,3 +48,28 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(report["frame_bytes"], 48)
             self.assertEqual(report["max_peer_slots_per_node"], 15)
             self.assertGreater(report["duplicates_rejected"], 0)
+
+    def test_sender_model_builds_offline_but_uploads_require_an_asset(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            model = "esp32-s3-n8"
+            write_json(root / "config/boards-legacy.json", {"artifacts": []})
+            write_json(
+                root / "toolchain.json",
+                {
+                    "fqbn": "default-display",
+                    "board_profiles": {model: {"fqbn": "sender-8mb", "flash_bytes": 8388608}},
+                },
+            )
+            profile = build_board(root, model)
+            self.assertEqual(hardware_model(profile), model)
+            self.assertEqual(profile["flash_bytes"], 8388608)
+            self.assertNotIn("usb_serial", profile)
+            with self.assertRaises(ValueError):
+                board(root, model)
+            serial = "AA:BB:CC:DD:EE:04"
+            register(root, "bike-sensor", serial, model)
+            device = board(root, "bike-sensor")
+            self.assertEqual(device["usb_serial"], serial)
+            self.assertEqual(build_settings(root, profile), build_settings(root, device))
+            self.assertEqual(build_settings(root, device)["fqbn"], "sender-8mb")

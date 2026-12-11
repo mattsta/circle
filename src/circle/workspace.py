@@ -81,6 +81,17 @@ def board(root: Path, name: str) -> dict:
     raise ValueError(f"Unknown board: {name}. Use an inventory ID, small, or large.")
 
 
+def build_board(root: Path, name: str) -> dict:
+    toolchain = root / "toolchain.json"
+    models = read_json(toolchain).get("board_profiles", {}) if toolchain.is_file() else {}
+    if name in models:
+        return {
+            "inventory_id": name,
+            **{key: value for key, value in models[name].items() if key != "fqbn"},
+        }
+    return board(root, name)
+
+
 def hardware_model(profile: dict) -> str:
     """Separate an individual asset's identity from its reusable board support profile."""
     return profile.get("model_id", profile["inventory_id"])

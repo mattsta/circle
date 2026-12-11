@@ -4,16 +4,21 @@ import copy
 import re
 from pathlib import Path
 
-from circle.workspace import legacy_inventory_path, board, read_json, write_json
+from circle.workspace import legacy_inventory_path, build_board, read_json, write_json
 
 
 def register(root: Path, name: str, serial: str, model: str) -> dict:
-    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in ("all", "small", "large"):
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in (
+        "all",
+        "small",
+        "large",
+        "esp32-s3-n8",
+    ):
         raise ValueError("Use a distinct lowercase inventory name, such as dial-c")
     serial = serial.upper()
     if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", serial):
         raise ValueError("USB serial must have six colon-separated hexadecimal pairs")
-    template = board(root, model)
+    template = build_board(root, model)
     inventory = read_json(legacy_inventory_path(root))
     if any(
         p["inventory_id"] == name or p["usb_serial"].upper() == serial
@@ -33,7 +38,7 @@ def register(root: Path, name: str, serial: str, model: str) -> dict:
         inventory_id=name,
         model_id=template.get("model_id", template["inventory_id"]),
         usb_serial=serial,
-        identification_basis="Operator-specified board model; physical display qualification pending",
+        identification_basis="Operator-specified board model; device qualification pending",
     )
     inventory["artifacts"].append(asset)
     write_json(root / ".circle" / "private" / "legacy-devices.json", inventory)

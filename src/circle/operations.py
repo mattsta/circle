@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from importlib import metadata
 from pathlib import Path
 
-from circle.toolchain import arduino, require_core
+from circle.toolchain import arduino, build_settings, require_core
 from circle.workspace import connected_port, new_run, read_json, run, write_json
 
 
@@ -160,7 +160,7 @@ def flash(root: Path, profile: dict, artifact: Path) -> Path:
     """Upload a matching build, retaining a full device backup before each write."""
     artifact = artifact.resolve()
     record = validate_build(artifact, profile)
-    if record["toolchain"] != read_json(root / "toolchain.json"):
+    if record["toolchain"] != build_settings(root, profile):
         raise ValueError("Build toolchain differs from current pin; rebuild before upload.")
     require_core(root)
     with device_lock(root, profile):

@@ -6,7 +6,7 @@
 namespace circle {
 EspNowTransport& EspNowTransport::instance() { static EspNowTransport transport; return transport; }
 
-bool EspNowTransport::begin(uint8_t channel) {
+bool EspNowTransport::begin(uint8_t channel, bool collectSignals) {
   if (started_ || channel<1 || channel>14) return false;
   if (WiFi.getMode()==WIFI_OFF && !WiFi.mode(WIFI_STA)) return false;
   if (WiFi.getMode()!=WIFI_STA) return false;
@@ -29,9 +29,11 @@ bool EspNowTransport::begin(uint8_t channel) {
   }
   channel_=channel;
   started_=true;
-  wifi_promiscuous_filter_t filter{}; filter.filter_mask=WIFI_PROMIS_FILTER_MASK_MGMT;
-  signalReady_=esp_wifi_set_promiscuous_filter(&filter)==ESP_OK &&
-    esp_wifi_set_promiscuous_rx_cb(onSniff)==ESP_OK && esp_wifi_set_promiscuous(true)==ESP_OK;
+  if (collectSignals) {
+    wifi_promiscuous_filter_t filter{}; filter.filter_mask=WIFI_PROMIS_FILTER_MASK_MGMT;
+    signalReady_=esp_wifi_set_promiscuous_filter(&filter)==ESP_OK &&
+      esp_wifi_set_promiscuous_rx_cb(onSniff)==ESP_OK && esp_wifi_set_promiscuous(true)==ESP_OK;
+  }
   return true;
 }
 

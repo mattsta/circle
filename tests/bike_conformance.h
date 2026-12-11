@@ -161,6 +161,25 @@ void bikeChecks() {
   bytes[0] = 2;
   assert(!sample.decode(packet));
 
+  SenderFeed sender;
+  RemoteFeed screen;
+  uint8_t outgoing[SenderFeed::FrameBytes];
+  sender.begin(42, 1000);
+  Reading sensor;
+  assert(sender.snapshot(sensor, 1000, outgoing) == sizeof(outgoing));
+  assert(decode(outgoing, sizeof(outgoing), packet) && screen.receive(mac, packet, 1000));
+  assert(sender.snapshot(sensor, 1249, outgoing) == 0);
+  assert(sender.snapshot(sensor, 1250, outgoing) == sizeof(outgoing)); // Dropped on the air.
+  assert(!screen.fresh(2500));
+  sender.sendNext(60000); // Wake the radio without starting a new stream.
+  sensor.turns = 3;
+  sensor.pedalingMs = 1800;
+  assert(sender.snapshot(sensor, 60000, outgoing) == sizeof(outgoing));
+  assert(decode(outgoing, sizeof(outgoing), packet));
+  assert(packet.header.session == 42 && packet.header.sequence == 2);
+  assert(screen.receive(mac, packet, 60001) && screen.fresh(60001));
+  assert(screen.reading.turns == 3 && screen.reading.pedalingMs == 1800);
+
   Settings defaults;
   Ride trial;
   assert(defaults.mode() == Mode::Wired && defaults.consoleCalories());

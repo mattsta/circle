@@ -4,14 +4,15 @@
     {
       "id": "bike-computer",
       "app_id": 268,
-      "version": "0.3.0",
+      "version": "0.3.1",
       "priority": 2,
       "title": "Exercise bike computer",
       "status": "firmware-development",
       "roles": ["display", "reed-sender"],
       "modes": ["wired", "remote", "send", "demo"],
       "sketches": {
-        "small": "firmware/bike_computer_small"
+        "small": "firmware/bike_computer_small",
+        "esp32-s3-n8": "firmware/bike_reed_sender_s3"
       }
     },
     {

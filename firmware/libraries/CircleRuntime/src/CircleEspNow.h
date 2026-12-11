@@ -13,7 +13,7 @@ struct RadioPacket { uint8_t mac[6]; uint16_t size; uint8_t data[MaxFrame]; };
 class EspNowTransport {
 public:
   static EspNowTransport& instance();
-  bool begin(uint8_t channel);
+  bool begin(uint8_t channel, bool collectSignals=true);
   bool end();
   bool started() const { return started_; }
   bool configure(uint8_t channel, bool longRange, bool ofdm=false);

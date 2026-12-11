@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from circle.vendor import sources, verified_checkout
-from circle.workspace import new_run, project_root, read_json, run, write_json
+from circle.workspace import hardware_model, new_run, project_root, read_json, run, write_json
 
 
 def executable(root: Path) -> Path:
@@ -183,25 +183,37 @@ def recipe_properties(root: Path) -> list[str]:
     ]
 
 
+def build_settings(root: Path, profile: dict) -> dict:
+    spec = read_json(root / "toolchain.json")
+    model = spec.pop("board_profiles", {}).get(hardware_model(profile))
+    if model:
+        spec["fqbn"] = model["fqbn"]
+    return spec
+
+
 def build(root: Path, profile: dict, sketch: Path) -> Path:
-    """Compile a working copy, using exactly one board's bundled libraries."""
+    """Compile a working copy with the libraries and options for its board."""
     sketch = sketch.resolve()
     if not sketch.is_dir() or not list(sketch.glob("*.ino")):
         raise ValueError("--sketch must name a directory containing an Arduino .ino file.")
-    from circle.workspace import hardware_model
-
-    source = next(item for item in sources(root) if item["id"] == hardware_model(profile))
-    checkout = verified_checkout(root, source)
     if sketch.is_relative_to(root / ".circle" / "vendor"):
         raise ValueError(
             "Copy the sketch into firmware/ before building; keep vendor checkouts pristine."
         )
-    libraries = checkout / source["library_path"]
-    if not libraries.is_dir():
-        raise RuntimeError(f"Pinned vendor libraries not found: {libraries}")
+    model = hardware_model(profile)
+    vendor_revision = None
+    vendor_libraries = []
+    if model not in read_json(root / "toolchain.json").get("board_profiles", {}):
+        source = next(item for item in sources(root) if item["id"] == model)
+        checkout = verified_checkout(root, source)
+        libraries = checkout / source["library_path"]
+        if not libraries.is_dir():
+            raise RuntimeError(f"Pinned vendor libraries not found: {libraries}")
+        vendor_revision = source["revision"]
+        vendor_libraries = ["--libraries", str(libraries)]
     require_core(root)
     artifact = new_run(root, f"build-{profile['inventory_id']}")
-    spec = read_json(root / "toolchain.json")
+    spec = build_settings(root, profile)
     overrides = recipe_properties(root)
     snapshot = artifact / "source" / sketch.name
     shutil.copytree(sketch, snapshot)
@@ -229,8 +241,7 @@ def build(root: Path, profile: dict, sketch: Path) -> Path:
             "compile",
             "--fqbn",
             spec["fqbn"],
-            "--libraries",
-            str(libraries),
+            *vendor_libraries,
             *extra_libraries,
             "--build-path",
             str(artifact / "build"),
@@ -255,7 +266,7 @@ def build(root: Path, profile: dict, sketch: Path) -> Path:
             "source_snapshot": str(snapshot.relative_to(artifact)),
             "source_sha256": source_hashes,
             "runtime_sha256": runtime_hashes,
-            "vendor_revision": source["revision"],
+            "vendor_revision": vendor_revision,
             "binaries_sha256": binaries,
             "status": "compiled; device upload not performed",
         },

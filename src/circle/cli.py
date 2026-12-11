@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from circle.discovery import discover
-from circle.workspace import board, project_root
+from circle.workspace import board, build_board, project_root
 
 
 def main() -> int:
@@ -32,7 +32,7 @@ def main() -> int:
     register = inventory_sub.add_parser("add")
     register.add_argument("--name", required=True)
     register.add_argument("--serial", required=True)
-    register.add_argument("--model", choices=("small", "large"), required=True)
+    register.add_argument("--model", choices=("small", "large", "esp32-s3-n8"), required=True)
     commands.add_parser(
         "setup", help="Prepare pinned vendor bundles and the local firmware toolchain"
     )
@@ -219,10 +219,11 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
                 )
             )
             return 0
-        profile = board(root, args.board)
         if args.release_command == "create":
-            print(releases.create(root, args.build, profile))
-        elif args.release_command == "plan":
+            print(releases.create(root, args.build, build_board(root, args.board)))
+            return 0
+        profile = board(root, args.board)
+        if args.release_command == "plan":
             print(json.dumps(releases.plan(root, args.release, profile), indent=2))
         elif args.release_command == "deploy":
             print(releases.deploy(root, args.release, profile))
@@ -281,7 +282,7 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
     elif args.command == "build":
         from circle.toolchain import build
 
-        print(build(root, board(root, args.board), args.sketch))
+        print(build(root, build_board(root, args.board), args.sketch))
     else:
         from circle.operations import backup, flash, monitor
 

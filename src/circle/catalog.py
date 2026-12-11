@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from circle.toolchain import build
-from circle.workspace import board, hardware_model, read_json, write_json
+from circle.workspace import build_board, hardware_model, read_json, write_json
 
 
 def projects(root: Path) -> list[dict]:
@@ -34,8 +34,9 @@ def project(root: Path, name: str) -> dict:
 
 def build_project(root: Path, name: str, target: str) -> Path:
     item = project(root, name)
-    profile = board(root, target)
-    kind = {"crowpanel-small": "small", "crowpanel-large": "large"}.get(hardware_model(profile))
+    profile = build_board(root, target)
+    model = hardware_model(profile)
+    kind = {"crowpanel-small": "small", "crowpanel-large": "large"}.get(model, model)
     if kind not in item["sketches"]:
         raise ValueError(f"{name} has no {target} firmware implementation yet ({item['status']}).")
     artifact = build(root, profile, root / item["sketches"][kind])

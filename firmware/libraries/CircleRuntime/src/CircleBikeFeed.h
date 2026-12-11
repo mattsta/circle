@@ -5,6 +5,8 @@ namespace circle { namespace bike {
 constexpr uint16_t AppId = 268;
 constexpr uint32_t MinimumPeriod = 200, MaximumPeriod = 4000;
 constexpr uint32_t LinkTimeout = 1500;
+constexpr uint8_t ReedChannel = 6;
+constexpr uint8_t ReedBroadcast[]{255, 255, 255, 255, 255, 255};
 
 // Cumulative counters survive dropped snapshots. Timing is in the sensor's clock.
 struct Reading {
@@ -40,6 +42,35 @@ struct Reading {
     periodMs = period;
     return true;
   }
+};
+
+class SenderFeed {
+public:
+  static constexpr size_t FrameBytes = Overhead + Reading::Bytes;
+  static constexpr uint32_t Interval = 250;
+  static_assert(Interval < LinkTimeout, "The sender must refresh before the receiver times out");
+  static_assert(FrameBytes <= 250, "Bike snapshots must fit in portable ESP-NOW");
+
+  void begin(uint32_t session, uint32_t now) {
+    session_ = session ? session : 1;
+    sequence_ = 0;
+    sendNext(now);
+  }
+
+  void sendNext(uint32_t now) { sent_ = now - Interval; }
+
+  size_t snapshot(const Reading& reading, uint32_t now, uint8_t (&frame)[FrameBytes]) {
+    if (uint32_t(now - sent_) < Interval) return 0;
+    sent_ = now;
+    uint8_t payload[Reading::Bytes];
+    reading.encode(payload);
+    const Header header{Kind::State, 0, AppId, 2, session_, sequence_++, now};
+    return encode(header, payload, sizeof(payload), frame, sizeof(frame));
+  }
+
+private:
+  uint32_t session_ = 1, sent_ = 0;
+  uint16_t sequence_ = 0;
 };
 
 class PulseCounter {

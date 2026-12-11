@@ -7,44 +7,12 @@
 #include "CircleBikeBluetooth.h"
 #include "CircleBikeLights.h"
 #include "CircleBikePower.h"
+#include "CircleBikeReed.h"
 #include "CircleBikeRender.h"
 #include "CircleEspNow.h"
 #include "CircleInteraction.h"
 
 namespace circle { namespace bike {
-class ReedInput {
-public:
-  void begin(uint8_t pin) {
-    pinMode(pin, INPUT_PULLUP);
-    attachInterruptArg(pin, onClose, this, FALLING);
-  }
-
-  Reading read(uint32_t& now) {
-    portENTER_CRITICAL(&lock_);
-    now = millis();
-    const Reading sample = counter_.read(now);
-    portEXIT_CRITICAL(&lock_);
-    return sample;
-  }
-
-  void wakeClosure(uint32_t now, uint32_t turnsBeforeSleep) {
-    portENTER_CRITICAL(&lock_);
-    counter_.wakeClosure(now, turnsBeforeSleep);
-    portEXIT_CRITICAL(&lock_);
-  }
-
-private:
-  static void ARDUINO_ISR_ATTR onClose(void* context) {
-    auto& input = *static_cast<ReedInput*>(context);
-    portENTER_CRITICAL_ISR(&input.lock_);
-    input.counter_.close(millis());
-    portEXIT_CRITICAL_ISR(&input.lock_);
-  }
-
-  portMUX_TYPE lock_ = portMUX_INITIALIZER_UNLOCKED;
-  PulseCounter counter_;
-};
-
 class Runtime {
 public:
   void begin(uint8_t reedPin) {
@@ -194,8 +162,8 @@ public:
 
 private:
   enum : uint8_t { TryDemo = Settings::Fields, BluetoothSetup, LightsSetup, Reset, Done, MenuItems };
-  static constexpr uint8_t Channel = 6;
   ReedInput reed_;
+  SenderFeed sender_;
   DemoRide demo_;
   LightPreview lightPreview_;
   IdlePower power_;
@@ -215,8 +183,8 @@ private:
   bool bluetoothEnabled_ = false, lightsEnabled_ = true;
   bool wakePress_ = false;
   uint8_t menuIndex_ = 0;
-  uint16_t draft_ = 0, sequence_ = 0;
-  uint32_t session_ = 0, sent_ = 0, reported_ = 0;
+  uint16_t draft_ = 0;
+  uint32_t reported_ = 0;
   uint32_t lightSleeps_ = 0;
   esp_err_t sleepResult_ = ESP_OK;
 
@@ -288,13 +256,10 @@ private:
     if (mode != Mode::Remote && mode != Mode::Send) return;
     auto& radio = EspNowTransport::instance();
     radioUsed_ = true;
-    radioReady_ = radio.started() || radio.begin(Channel);
+    radioReady_ = radio.started() || radio.begin(ReedChannel);
     if (mode == Mode::Send && radioReady_) {
-      const uint8_t broadcast[]{255, 255, 255, 255, 255, 255};
-      radioReady_ = radio.addPeer(broadcast);
-      session_ = esp_random();
-      if (!session_) session_ = 1;
-      sequence_ = 0;
+      radioReady_ = radio.addPeer(ReedBroadcast);
+      sender_.begin(esp_random(), millis());
     }
     RadioPacket packet;
     for (int i = 0; i < 32 && radio.receive(packet); ++i) {}
@@ -316,14 +281,10 @@ private:
 
   void send(uint32_t now) {
     auto& radio = EspNowTransport::instance();
-    if (!radioReady_ || radio.busy() || uint32_t(now - sent_) < 250) return;
-    sent_ = now;
-    uint8_t payload[Reading::Bytes], frame[Overhead + Reading::Bytes];
-    reading_.encode(payload);
-    const uint8_t broadcast[]{255, 255, 255, 255, 255, 255};
-    const Header header{Kind::State, 0, AppId, 2, session_, sequence_++, now};
-    const size_t size = encode(header, payload, sizeof(payload), frame, sizeof(frame));
-    radio.send(broadcast, frame, size);
+    if (!radioReady_ || radio.busy()) return;
+    uint8_t frame[SenderFeed::FrameBytes];
+    const size_t size = sender_.snapshot(reading_, now, frame);
+    if (size) radio.send(ReedBroadcast, frame, size);
   }
 
   bool available(uint32_t now) const { return source() != Mode::Remote || remote_.fresh(now); }
