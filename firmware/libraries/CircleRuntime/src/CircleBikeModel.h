@@ -3,7 +3,12 @@
 
 namespace circle { namespace bike {
 enum class Mode : uint16_t { Wired, Remote, Send, Demo };
-enum class Page : uint8_t { Time, Speed, Distance, Calories };
+enum class Page : uint8_t { Time, Speed, Cadence, Distance, Calories, Count };
+constexpr int PageCount = int(Page::Count);
+
+inline Page turnPage(Page page, int steps) {
+  return Page((int(page) + steps % PageCount + PageCount) % PageCount);
+}
 enum class EffortLevel : uint16_t { Off, Light, Moderate, Hard, Console };
 enum class Pace { Unset, Below, InRange, Above };
 

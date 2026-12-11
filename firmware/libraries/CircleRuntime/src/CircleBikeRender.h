@@ -45,7 +45,7 @@ void progress(Canvas& canvas, float fraction, uint16_t color) {
 }
 
 inline float pointValue(const Point& point, Page page) {
-  return page == Page::Speed ? point.rpm : page == Page::Distance ? point.km : point.kcal;
+  return page == Page::Distance ? point.km : page == Page::Calories ? point.kcal : point.rpm;
 }
 
 template<class Canvas>
@@ -81,7 +81,7 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
                 float rpm, bool available, const char* status) {
   canvas.fillScreen(Black);
   char value[24], label[24], detail[24];
-  const char* titles[]{"TIME", "SPEED", "DISTANCE", "CALORIES"};
+  const char* titles[PageCount]{"TIME", "SPEED", "CADENCE", "DISTANCE", "CALORIES"};
   uint16_t color = Blue;
   float fraction = 0;
   const float meters = settings.metersPerTurn(), km = ride.km(settings), kcal = ride.kcal(settings);
@@ -99,16 +99,22 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
       if (goal) fraction = float(ride.elapsedMs) / goal;
       break;
     }
-    case Page::Speed: {
+    case Page::Speed:
+    case Page::Cadence: {
+      const bool showSpeed = page == Page::Speed && meters > 0;
       if (!available) snprintf(value, sizeof(value), "--");
-      else snprintf(value, sizeof(value), meters ? "%.1f" : "%.0f", meters ? settings.speedKmh(rpm) : rpm);
-      snprintf(label, sizeof(label), "%s", meters ? "VIRTUAL KM/H" : "RPM");
+      else snprintf(value, sizeof(value), showSpeed ? "%.1f" : "%.0f", showSpeed ? settings.speedKmh(rpm) : rpm);
+      snprintf(label, sizeof(label), "%s", showSpeed ? "VIRTUAL KM/H" : "RPM");
       const Pace pace = available ? settings.pace(rpm) : Pace::Unset;
+      const int target = settings.values[Settings::Cadence], width = settings.values[Settings::Width];
       if (pace != Pace::Unset) {
         color = pace == Pace::InRange ? Green : Orange;
-        snprintf(detail, sizeof(detail), "%s PACE", pace == Pace::Below ? "BELOW" : pace == Pace::Above ? "ABOVE" : "IN RANGE");
-        fraction = rpm / (settings.values[Settings::Cadence] + settings.values[Settings::Width]);
-      } else if (meters && available) snprintf(detail, sizeof(detail), "%.0f RPM", rpm);
+        const char* cue = pace == Pace::Below ? "BELOW" : pace == Pace::Above ? "ABOVE" : "IN RANGE";
+        if (showSpeed) snprintf(detail, sizeof(detail), "%.0f RPM / %s", rpm, cue);
+        else snprintf(detail, sizeof(detail), "%s", cue);
+        fraction = rpm / (target + width);
+      } else if (showSpeed && available) snprintf(detail, sizeof(detail), "%.0f RPM", rpm);
+      else if (target && available) snprintf(detail, sizeof(detail), "TARGET %d-%d", target > width ? target - width : 0, target + width);
       else detail[0] = '\0';
       break;
     }
@@ -134,6 +140,7 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
       if (goal && caloriesSet) fraction = kcal / goal;
       break;
     }
+    case Page::Count: return;
   }
   progress(canvas, fraction, color);
   centered(canvas, titles[uint8_t(page)], 37, 2, color);
@@ -141,9 +148,11 @@ void renderRide(Canvas& canvas, const Settings& settings, const Ride& ride, Page
   centered(canvas, value, 66, length <= 6 ? 4 : length <= 9 ? 3 : length <= 15 ? 2 : 1);
   centered(canvas, label, 106, 2, Muted);
   centered(canvas, detail, 133, 2);
-  if (page == Page::Speed || (page == Page::Distance && meters) || (page == Page::Calories && caloriesSet))
+  if (page == Page::Speed || page == Page::Cadence ||
+      (page == Page::Distance && meters) || (page == Page::Calories && caloriesSet))
     sparkline(canvas, ride, page, color);
   centered(canvas, status, 188, 2, color);
-  for (int i = 0; i < 4; ++i) canvas.fillCircle(102 + 12 * i, 214, 2, i == uint8_t(page) ? White : Track);
+  for (int i = 0; i < PageCount; ++i)
+    canvas.fillCircle(120 + 12 * i - 6 * (PageCount - 1), 214, 2, i == int(page) ? White : Track);
 }
 }} // namespace circle::bike

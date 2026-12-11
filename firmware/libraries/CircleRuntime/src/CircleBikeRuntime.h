@@ -56,7 +56,7 @@ public:
   void rotate(int turn) {
     if (!turn) return;
     if (!menu_) {
-      page_ = Page((int(page_) + turn % 4 + 4) % 4);
+      page_ = turnPage(page_, turn);
     } else if (demo_.active()) {
       return; // The demo menu has only one action.
     } else if (editing_) {

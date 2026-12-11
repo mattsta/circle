@@ -299,7 +299,15 @@ void bikeChecks() {
   renderRide(canvas, settings, ride, Page::Time, 60, true, "RIDING");
   assert(canvas.labels.find("19:57 LEFT") != std::string::npos);
   renderRide(canvas, settings, ride, Page::Speed, 60, true, "RIDING");
-  assert(canvas.labels.find("IN RANGE") != std::string::npos && canvas.lines == 2);
+  assert(canvas.labels.find("60 RPM / IN RANGE") != std::string::npos && canvas.lines == 2);
+  assert(turnPage(Page::Speed, 1) == Page::Cadence && turnPage(Page::Cadence, 1) == Page::Distance);
+  assert(turnPage(Page::Time, -1) == Page::Calories && turnPage(Page::Calories, 1) == Page::Time);
+  renderRide(canvas, settings, ride, Page::Cadence, 60, true, "RIDING");
+  assert(canvas.labels.find("CADENCE60RPMIN RANGE") != std::string::npos && canvas.lines == 2);
+  renderRide(canvas, settings, ride, Page::Cadence, 0, true, "PAUSED");
+  assert(canvas.labels.find("CADENCE0RPMTARGET 50-70") != std::string::npos);
+  renderRide(canvas, settings, ride, Page::Cadence, 0, false, "SENSOR LOST");
+  assert(canvas.labels.find("CADENCE--RPMSENSOR LOST") != std::string::npos);
   renderRide(canvas, settings, ride, Page::Distance, 60, true, "RIDING");
   assert(canvas.labels.find("KM LEFT") != std::string::npos && canvas.lines == 2);
   renderRide(canvas, settings, ride, Page::Calories, 60, true, "RIDING");

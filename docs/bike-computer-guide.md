@@ -18,21 +18,22 @@ leave, hold the dial until **Exit Demo** appears, then click to return to your
 previous input. The demo uses a separate ride, and reboot returns to the saved
 input.
 
-Turn the dial to browse four pages. Click to start, pause, or resume. Hold to
+Turn the dial to browse five pages. Click to start, pause, or resume. Hold to
 open Setup, which pauses a running ride. In Setup, turn to browse, click a field
 to edit it, turn to change its value, and click again to save. Hold to cancel an
 edit or leave Setup. Open **Reset Ride** to clear the ride before changing the
 input, distance scale, rider mass, or calorie model. Settings survive a reboot. Ride
 totals and sparklines are kept in RAM.
 
-| Page | What it shows |
-| --- | --- |
-| Time | Elapsed time while the ride is running, excluding manual pauses. A time goal adds a countdown. |
-| Speed | Virtual km/h using **Meters / Turn**, or RPM when the scale is off. **Target Cadence** and **Band Half Width** show below, in-range, or above pace. A target of 80 and half width of 10 gives a 70–90 RPM band. |
-| Distance | Pedal turns or virtual kilometers after calibration. A distance goal adds remaining kilometers. |
-| Calories | Estimated kilocalories from the selected **Calorie Model**. A calorie goal adds a remaining estimate. |
+| Page     | What it shows                                                                                                                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time     | Elapsed time while the ride is running, excluding manual pauses. A time goal adds a countdown.                                                                                                     |
+| Speed    | Virtual km/h using **Meters / Turn**, with cadence below it. RPM becomes the main reading when the scale is off.                                                                                   |
+| Cadence  | Current pedal RPM in large type, with a cadence chart and pace feedback. **Target Cadence** and **Band Half Width** set the pace band. A target of 80 and half width of 10 gives a 70–90 RPM band. |
+| Distance | Pedal turns or virtual kilometers after calibration. A distance goal adds remaining kilometers.                                                                                                    |
+| Calories | Estimated kilocalories from the selected **Calorie Model**. A calorie goal adds a remaining estimate.                                                                                              |
 
-Speed, calibrated distance, and calories show roughly the last two minutes of a
+Speed, cadence, calibrated distance, and calories show roughly the last two minutes of a
 ride. Distance and calorie charts show cumulative totals. A goal adds a progress
 ring and keeps counting after you reach it. Set any goal to zero to turn it off.
 
