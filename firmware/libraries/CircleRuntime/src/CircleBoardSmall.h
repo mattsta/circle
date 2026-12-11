@@ -31,7 +31,10 @@ public:
 Display screen;
 lgfx::LGFX_Sprite canvas(&screen);
 #if defined(CIRCLE_BIKE)
-constexpr uint8_t BikeReedPin = 44; // RX on the external UART connector. Serial uses native USB.
+// RX on the external UART connector. Serial uses native USB.
+constexpr gpio_num_t BikeReedPin = GPIO_NUM_44;
+constexpr gpio_num_t BikeButtonPin = GPIO_NUM_41;
+constexpr uint8_t BikeBacklight = 150;
 circle::bike::Runtime bikeComputer;
 circle::bike::BaseLeds baseLeds;
 #elif defined(CIRCLE_GALLERY)
@@ -59,11 +62,13 @@ void setup() {
   attachInterrupt(45,encoderEdge,CHANGE); attachInterrupt(42,encoderEdge,CHANGE);
   screen.init(); canvas.setColorDepth(16);
   if (!canvas.createSprite(240,240)) { Serial.println("{\"error\":\"canvas allocation failed\"}"); while(true) delay(1000); }
-  ledcSetup(0,5000,8); ledcAttachPin(46,0); ledcWrite(0,150);
+  ledcSetup(0,5000,8); ledcAttachPin(46,0);
 #ifdef CIRCLE_BIKE
+  ledcWrite(0,BikeBacklight);
   baseLeds.begin();
   bikeComputer.begin(BikeReedPin);
 #else
+  ledcWrite(0,150);
   Wire1.begin(6,7); Wire1.setTimeOut(10);
   pinMode(5,OUTPUT); digitalWrite(5,HIGH); delay(1); digitalWrite(5,LOW); delay(1);
   pinMode(13,OUTPUT); digitalWrite(13,LOW); delay(10); digitalWrite(13,HIGH); delay(300);
@@ -77,19 +82,41 @@ void loop() {
   uint32_t now=millis();
 #ifdef CIRCLE_BIKE
   static uint32_t frameTime=0, lightTime=0;
-  bikeComputer.press(!digitalRead(41), now);
-  bikeComputer.rotate(encoder.consume());
+  static bool panelAsleep=false, backlightPending=false;
+  bikeComputer.input(!digitalRead(BikeButtonPin), encoder.consume(), now);
   bikeComputer.tick(now);
-  if (uint32_t(now-frameTime)>=40) {
-    frameTime=now;
-    bikeComputer.render(canvas, now);
-    canvas.pushSprite(0,0);
+  now=millis();
+  const bool blank=bikeComputer.screenOff(now);
+  if (blank) {
+    if (!panelAsleep) {
+      ledcWrite(0,0);
+      screen.sleep();
+      panelAsleep=true;
+    }
+  } else {
+    if (panelAsleep) {
+      screen.wakeup();
+      frameTime=millis();
+      panelAsleep=false;
+      backlightPending=true;
+    }
+    if (uint32_t(millis()-frameTime)>=(backlightPending ? 120 : 40)) {
+      frameTime=millis();
+      bikeComputer.render(canvas, now);
+      canvas.pushSprite(0,0);
+      if (backlightPending) {
+        ledcWrite(0,BikeBacklight);
+        backlightPending=false;
+        bikeComputer.displayAwake();
+      }
+    }
   }
   if (uint32_t(now-lightTime)>=50) {
     lightTime=now;
-    baseLeds.update(bikeComputer.lights(now));
+    baseLeds.update(blank ? circle::bike::LightFrame{} : bikeComputer.lights(now));
   }
-  bikeComputer.report(now, baseLeds.status(), baseLeds.pinCheck(), baseLeds.litPixels());
+  if (blank) bikeComputer.standby(now, BikeReedPin, BikeButtonPin);
+  bikeComputer.report(millis(), baseLeds.status(), baseLeds.pinCheck(), baseLeds.litPixels());
   delay(1);
 #else
   static uint32_t inputTime=0,frameTime=0,ledTime=0;

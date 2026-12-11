@@ -62,6 +62,10 @@ public:
     return result;
   }
 
+  void wakeClosure(uint32_t now, uint32_t turnsBeforeSleep) {
+    if (reading_.turns == turnsBeforeSleep) close(now);
+  }
+
 private:
   Reading reading_;
   uint32_t last_ = 0;

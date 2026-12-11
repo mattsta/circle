@@ -2,6 +2,8 @@
 #include <BLE2902.h>
 #include <BLEDevice.h>
 #include <atomic>
+#include <esp_bt_main.h>
+#include <memory>
 #include "CircleBikeBluetoothData.h"
 
 namespace circle { namespace bike {
@@ -9,21 +11,36 @@ class Bluetooth : private BLEServerCallbacks {
 public:
   void enable(bool enabled) {
     enabled_ = enabled;
-    if (enabled && !server_) begin();
+    if (enabled && (!server_ || suspended_)) begin();
   }
 
   const char* state() const {
     if (!enabled_) return "off";
-    if (!measurement_) return "error";
+    if (!ready()) return "error";
     return connected() ? "connected" : "ready";
   }
 
-  bool ready() const { return enabled_ && measurement_; }
+  bool ready() const { return enabled_ && !suspended_ && cadence_.measurement && bike_.measurement; }
   bool connected() const { return ready() && connection_.load() != Disconnected; }
+
+  bool suspend() {
+    if (connection_.load() != Disconnected) return false;
+    if (!BLEDevice::getInitialized()) return true;
+    if (advertising_ && !stopAdvertising()) return false;
+    if (connection_.load() != Disconnected) return false;
+    BLEDevice::deinit(false);
+    suspended_ = true;
+    return esp_bluedroid_get_status() == ESP_BLUEDROID_STATUS_UNINITIALIZED &&
+           esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE;
+  }
+
+  void resume() {
+    if (suspended_ && enabled_) begin();
+  }
 
   void tick(uint32_t now, bool available, const CrankStream& crank, const Ride& ride,
             const Settings& settings, float rpm) {
-    if (!measurement_) return;
+    if (!cadence_.measurement || suspended_) return;
     if (linkChanged_.exchange(false)) advertising_ = false;
     const auto connection = connection_.load();
     if (!enabled_) {
@@ -49,34 +66,55 @@ public:
     lastReport_ = now;
     uint8_t csc[CrankStream::Bytes];
     crank.encode(csc);
-    measurement_->setValue(csc, sizeof(csc));
-    measurement_->notify();
+    cadence_.measurement->setValue(csc, sizeof(csc));
+    cadence_.measurement->notify();
 
     uint8_t ftms[IndoorBikeData::Bytes];
     if (IndoorBikeData::encode(ftms, ride, settings, rpm)) {
-      indoorBike_->setValue(ftms, sizeof(ftms));
-      indoorBike_->notify();
+      bike_.measurement->setValue(ftms, sizeof(ftms));
+      bike_.measurement->notify();
     }
   }
 
 private:
   static constexpr uint16_t Disconnected = UINT16_MAX;
   static constexpr const char* Name = "Circle Bike";
-  BLEServer* server_ = nullptr;
-  BLECharacteristic* measurement_ = nullptr;
-  BLECharacteristic* indoorBike_ = nullptr;
-  BLE2902* crankSubscription_ = nullptr;
-  BLE2902* bikeSubscription_ = nullptr;
+  // The pinned Arduino wrapper stores non-owning pointers in its service maps.
+  struct Service {
+    std::unique_ptr<BLEService> service;
+    std::unique_ptr<BLECharacteristic> feature, measurement;
+    std::unique_ptr<BLE2902> subscription;
+  };
+  std::unique_ptr<BLEServer> server_;
+  Service cadence_, bike_;
   std::atomic<uint32_t> connection_{Disconnected};
   std::atomic<bool> linkChanged_{false};
-  bool enabled_ = false, advertising_ = false;
+  bool enabled_ = false, advertising_ = false, suspended_ = false;
   uint16_t closing_ = Disconnected;
   uint32_t lastReport_ = 0;
 
+  static std::atomic<int>& stopStatus() {
+    static std::atomic<int> status{-1};
+    return status;
+  }
+
+  static void gapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* data) {
+    if (event == ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT) stopStatus().store(data->adv_stop_cmpl.status);
+  }
+
+  bool stopAdvertising() {
+    stopStatus().store(-1);
+    if (esp_ble_gap_stop_advertising() != ESP_OK) return false;
+    const uint32_t started = millis();
+    while (stopStatus().load() < 0 && uint32_t(millis() - started) < 100) delay(1);
+    advertising_ = false;
+    return stopStatus().load() == ESP_BT_STATUS_SUCCESS;
+  }
+
   void onConnect(BLEServer*, esp_ble_gatts_cb_param_t* event) override {
     // The pinned Arduino library keeps descriptor values across connections.
-    crankSubscription_->setNotifications(false);
-    bikeSubscription_->setNotifications(false);
+    cadence_.subscription->setNotifications(false);
+    bike_.subscription->setNotifications(false);
     connection_.store(event->connect.conn_id);
     linkChanged_.store(true);
   }
@@ -88,11 +126,15 @@ private:
 
   void begin() {
     BLEDevice::init(Name);
-    if (!BLEDevice::getInitialized()) return;
-    server_ = BLEDevice::createServer();
+    if (esp_bluedroid_get_status() != ESP_BLUEDROID_STATUS_ENABLED) return;
+    server_.reset(BLEDevice::createServer());
+    cadence_ = {};
+    bike_ = {};
     beginCadence();
     beginFitnessMachine();
     server_->setCallbacks(this);
+    BLEDevice::setCustomGapHandler(gapEvent);
+    suspended_ = false;
 
     BLEAdvertisementData advertisement, scanResponse;
     advertisement.setFlags(ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT);
@@ -113,26 +155,26 @@ private:
   }
 
   void beginCadence() {
-    auto* service = server_->createService(BLEUUID(CscService));
-    auto* feature = service->createCharacteristic(BLEUUID(CscFeature), BLECharacteristic::PROPERTY_READ);
+    cadence_.service.reset(server_->createService(BLEUUID(CscService)));
+    cadence_.feature.reset(cadence_.service->createCharacteristic(BLEUUID(CscFeature), BLECharacteristic::PROPERTY_READ));
     uint16_t mask = CrankSupported;
-    feature->setValue(mask);
-    measurement_ = service->createCharacteristic(BLEUUID(CscMeasurement), BLECharacteristic::PROPERTY_NOTIFY);
-    crankSubscription_ = new BLE2902();
-    measurement_->addDescriptor(crankSubscription_);
-    service->start();
+    cadence_.feature->setValue(mask);
+    cadence_.measurement.reset(cadence_.service->createCharacteristic(BLEUUID(CscMeasurement), BLECharacteristic::PROPERTY_NOTIFY));
+    cadence_.subscription.reset(new BLE2902());
+    cadence_.measurement->addDescriptor(cadence_.subscription.get());
+    cadence_.service->start();
   }
 
   void beginFitnessMachine() {
-    auto* service = server_->createService(BLEUUID(FtmsService));
-    auto* feature = service->createCharacteristic(BLEUUID(FtmsFeature), BLECharacteristic::PROPERTY_READ);
+    bike_.service.reset(server_->createService(BLEUUID(FtmsService)));
+    bike_.feature.reset(bike_.service->createCharacteristic(BLEUUID(FtmsFeature), BLECharacteristic::PROPERTY_READ));
     uint8_t bytes[IndoorBikeData::FeatureBytes];
     IndoorBikeData::features(bytes);
-    feature->setValue(bytes, sizeof(bytes));
-    indoorBike_ = service->createCharacteristic(BLEUUID(FtmsIndoorBikeData), BLECharacteristic::PROPERTY_NOTIFY);
-    bikeSubscription_ = new BLE2902();
-    indoorBike_->addDescriptor(bikeSubscription_);
-    service->start();
+    bike_.feature->setValue(bytes, sizeof(bytes));
+    bike_.measurement.reset(bike_.service->createCharacteristic(BLEUUID(FtmsIndoorBikeData), BLECharacteristic::PROPERTY_NOTIFY));
+    bike_.subscription.reset(new BLE2902());
+    bike_.measurement->addDescriptor(bike_.subscription.get());
+    bike_.service->start();
   }
 };
 }} // namespace circle::bike

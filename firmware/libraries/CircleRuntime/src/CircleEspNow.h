@@ -14,6 +14,8 @@ class EspNowTransport {
 public:
   static EspNowTransport& instance();
   bool begin(uint8_t channel);
+  bool end();
+  bool started() const { return started_; }
   bool configure(uint8_t channel, bool longRange, bool ofdm=false);
   uint8_t channel() const { return channel_; }
   bool longRange() const { return longRange_; }

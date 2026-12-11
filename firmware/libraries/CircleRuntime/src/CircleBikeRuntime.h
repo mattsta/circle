@@ -1,9 +1,12 @@
 #pragma once
 #include <Arduino.h>
 #include <Preferences.h>
+#include <driver/gpio.h>
+#include <esp_sleep.h>
 #include <esp_system.h>
 #include "CircleBikeBluetooth.h"
 #include "CircleBikeLights.h"
+#include "CircleBikePower.h"
 #include "CircleBikeRender.h"
 #include "CircleEspNow.h"
 #include "CircleInteraction.h"
@@ -22,6 +25,12 @@ public:
     const Reading sample = counter_.read(now);
     portEXIT_CRITICAL(&lock_);
     return sample;
+  }
+
+  void wakeClosure(uint32_t now, uint32_t turnsBeforeSleep) {
+    portENTER_CRITICAL(&lock_);
+    counter_.wakeClosure(now, turnsBeforeSleep);
+    portEXIT_CRITICAL(&lock_);
   }
 
 private:
@@ -46,6 +55,15 @@ public:
     }
     reed_.begin(reedPin);
     setSource();
+    power_.activity(millis());
+  }
+
+  void input(bool down, int turn, uint32_t now) {
+    if (down && screenOff(now)) wakePress_ = true;
+    if (down || turn) power_.activity(now);
+    if (!down) wakePress_ = false;
+    press(down && !wakePress_, now);
+    rotate(turn);
   }
 
   void press(bool down, uint32_t now) {
@@ -73,8 +91,10 @@ public:
 
   void tick(uint32_t now) {
     const Mode mode = settings_.mode();
+    const uint32_t turns = reading_.turns;
     if (mode == Mode::Remote) receive(now);
     else reading_ = reed_.read(now);
+    if (reading_.turns != turns || demo_.active()) power_.activity(now);
     if (mode == Mode::Send) send(now);
     if (mode == Mode::Wired) {
       ride_.sample(1, reading_, now);
@@ -89,6 +109,26 @@ public:
     bluetooth_.tick(now, publishesBikeData(source(), demo_.active(), ready), crank_, ride_, settings_, rpm);
   }
 
+  bool screenOff(uint32_t now) const { return !demo_.active() && power_.screenOff(now); }
+
+  void standby(uint32_t now, gpio_num_t reedPin, gpio_num_t buttonPin) {
+    if (source() != Mode::Wired || !power_.sleepDue(now) || bluetooth_.connected() ||
+        !gpio_get_level(buttonPin)) return;
+    power_.attemptedSleep(now);
+    if (radioUsed_) {
+      if (!EspNowTransport::instance().end()) {
+        sleepResult_ = ESP_FAIL;
+        return;
+      }
+      radioUsed_ = false;
+    }
+    if (bluetooth_.suspend()) sleepWithReed(reedPin, buttonPin);
+    else sleepResult_ = ESP_ERR_INVALID_STATE;
+    if (screenOff(millis())) bluetooth_.resume();
+  }
+
+  void displayAwake() { bluetooth_.resume(); }
+
   LightFrame lights(uint32_t now) {
     const Ride& currentRide = activeRide();
     const Settings& currentSettings = activeSettings();
@@ -98,6 +138,11 @@ public:
     lightPreview_.update(lightsEnabled_ && preview, now);
     if (!lightsEnabled_) return {};
     if (preview) return lightPreview_.frame(now);
+    if (power_.wakeCue(now)) {
+      LightFrame wake;
+      wake.rgb[2] = 0x00251A;
+      return wake;
+    }
     BluetoothLight link = BluetoothLight::Off;
     if (!demo_.active() && bluetooth_.ready())
       link = bluetooth_.connected() ? BluetoothLight::Connected : BluetoothLight::Ready;
@@ -125,7 +170,7 @@ public:
   }
 
   void report(uint32_t now, const char* lightStatus, const char* lightPinCheck, unsigned litPixels) {
-    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 448) return;
+    if (uint32_t(now - reported_) < 1000 || Serial.availableForWrite() < 512) return;
     reported_ = now;
     const bool ready = available(now);
     char rpm[16];
@@ -136,14 +181,15 @@ public:
                   "\"rpm\":%s,\"source_turns\":%lu,\"ride_turns\":%llu,\"elapsed_ms\":%llu,"
                   "\"pedaling_ms\":%llu,\"interrupted\":%s,\"meters_per_turn\":%.1f,\"calorie_model\":\"%s\","
                   "\"bluetooth\":\"%s\",\"base_led_tx\":\"%s\",\"base_led_gpio48\":\"%s\","
-                  "\"base_led_pixels\":%u}\n",
+                  "\"base_led_pixels\":%u,\"power\":\"%s\",\"light_sleeps\":%lu,\"sleep_result\":\"%s\"}\n",
                   sourceName(source()), ready ? "true" : "false", rpm,
                   static_cast<unsigned long>((demo_.active() ? demo_.reading : reading_).turns),
                   static_cast<unsigned long long>(ride.turns), static_cast<unsigned long long>(ride.elapsedMs),
                   static_cast<unsigned long long>(ride.pedalingMs), ride.interrupted ? "true" : "false",
                   settings_.metersPerTurn(), settings_.consoleCalories() ? "console" :
                                             settings_.caloriesAvailable() ? "effort" : "off", bluetooth_.state(),
-                  lightStatus, lightPinCheck, litPixels);
+                  lightStatus, lightPinCheck, litPixels, screenOff(now) ? "screen_off" : "awake",
+                  static_cast<unsigned long>(lightSleeps_), esp_err_to_name(sleepResult_));
   }
 
 private:
@@ -152,6 +198,7 @@ private:
   ReedInput reed_;
   DemoRide demo_;
   LightPreview lightPreview_;
+  IdlePower power_;
   RemoteFeed remote_;
   Reading reading_;
   Settings settings_;
@@ -164,11 +211,53 @@ private:
   DialMotion dial_;
   PressGesture::Event action_ = PressGesture::None;
   Page page_ = Page::Time;
-  bool menu_ = false, editing_ = false, radioStarted_ = false, radioReady_ = false, saveFailed_ = false;
+  bool menu_ = false, editing_ = false, radioUsed_ = false, radioReady_ = false, saveFailed_ = false;
   bool bluetoothEnabled_ = false, lightsEnabled_ = true;
+  bool wakePress_ = false;
   uint8_t menuIndex_ = 0;
   uint16_t draft_ = 0, sequence_ = 0;
   uint32_t session_ = 0, sent_ = 0, reported_ = 0;
+  uint32_t lightSleeps_ = 0;
+  esp_err_t sleepResult_ = ESP_OK;
+
+  void sleepWithReed(gpio_num_t reedPin, gpio_num_t buttonPin) {
+    const bool reedOpen = gpio_get_level(reedPin);
+    gpio_intr_disable(reedPin);
+    uint32_t before;
+    const bool turnsUnchanged = reed_.read(before).turns == reading_.turns;
+    bool slept = false;
+    if (turnsUnchanged && gpio_get_level(buttonPin)) {
+      // A bike parked over the magnet wakes when the contact opens.
+      sleepResult_ = gpio_wakeup_enable(reedPin, reedOpen ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL);
+      if (sleepResult_ == ESP_OK) sleepResult_ = gpio_wakeup_enable(buttonPin, GPIO_INTR_LOW_LEVEL);
+      if (sleepResult_ == ESP_OK) sleepResult_ = esp_sleep_enable_gpio_wakeup();
+      if (sleepResult_ == ESP_OK) {
+        before = millis();
+        sleepResult_ = esp_light_sleep_start();
+        slept = sleepResult_ == ESP_OK;
+      }
+    }
+    const bool nowOpen = gpio_get_level(reedPin);
+    const bool buttonDown = !gpio_get_level(buttonPin);
+    const uint32_t after = millis();
+    if (turnsUnchanged) {
+      gpio_wakeup_disable(reedPin);
+      gpio_wakeup_disable(buttonPin);
+      esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
+    }
+    gpio_set_intr_type(reedPin, GPIO_INTR_NEGEDGE);
+    gpio_intr_enable(reedPin);
+    // Reconcile a closure the GPIO interrupt could not deliver while asleep.
+    if (reedOpen && !nowOpen) reed_.wakeClosure(after, reading_.turns);
+    if (slept) {
+      ++lightSleeps_;
+      ride_.skipSleep(before, after);
+    }
+    if (slept || !turnsUnchanged || reedOpen != nowOpen || buttonDown) {
+      power_.activity(after);
+      wakePress_ = buttonDown;
+    }
+  }
 
   bool loadSettings(const char* key, bool legacy) {
     Settings saved;
@@ -198,8 +287,8 @@ private:
     bluetooth_.enable(bluetoothEnabled_ && mode != Mode::Send);
     if (mode != Mode::Remote && mode != Mode::Send) return;
     auto& radio = EspNowTransport::instance();
-    if (!radioStarted_) radioStarted_ = radio.begin(Channel);
-    radioReady_ = radioStarted_;
+    radioUsed_ = true;
+    radioReady_ = radio.started() || radio.begin(Channel);
     if (mode == Mode::Send && radioReady_) {
       const uint8_t broadcast[]{255, 255, 255, 255, 255, 255};
       radioReady_ = radio.addPeer(broadcast);

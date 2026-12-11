@@ -116,6 +116,11 @@ public:
     last_ = now;
   }
 
+  void skipSleep(uint32_t before, uint32_t after) {
+    advance(before);
+    last_ = after;
+  }
+
   float cadence(uint32_t elapsed = 0) const { return previous_.rpm(elapsed, cadencePeriod_); }
   float km(const Settings& settings) const { return turns * settings.metersPerTurn() / 1000.f; }
   float kcal(const Settings& settings) const {

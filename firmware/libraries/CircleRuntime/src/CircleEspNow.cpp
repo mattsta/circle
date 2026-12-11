@@ -35,6 +35,18 @@ bool EspNowTransport::begin(uint8_t channel) {
   return true;
 }
 
+bool EspNowTransport::end() {
+  if (started_ && esp_now_deinit()!=ESP_OK) return false;
+  started_=false;
+  if (!WiFi.mode(WIFI_OFF)) return false;
+  head_.store(0); tail_.store(0);
+  signalHead_.store(0); signalTail_.store(0);
+  csiHead_.store(0); csiTail_.store(0);
+  pending_.store(false);
+  signalReady_=longRange_=ofdm_=false;
+  return true;
+}
+
 bool EspNowTransport::addPeer(const uint8_t mac[6], const uint8_t* key) {
   if (!started_ || !mac) return false;
   esp_now_peer_info_t peer{};

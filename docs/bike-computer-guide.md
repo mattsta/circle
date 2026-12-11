@@ -33,9 +33,36 @@ totals and sparklines are kept in RAM.
 | Distance | Pedal turns or virtual kilometers after calibration. A distance goal adds remaining kilometers.                                                                                                    |
 | Calories | Estimated kilocalories from the selected **Calorie Model**. A calorie goal adds a remaining estimate.                                                                                              |
 
-Speed, cadence, calibrated distance, and calories show roughly the last two minutes of a
-ride. Distance and calorie charts show cumulative totals. A goal adds a progress
+The Speed, Cadence, Distance, and Calories charts cover roughly the last two
+minutes of a ride when those metrics are available. Distance and calorie charts
+show cumulative totals. A goal adds a progress
 ring and keeps counting after you reach it. Set any goal to zero to turn it off.
+
+## Standby and wake
+
+After a minute without pedal turns or dial activity, the display and base lights
+go dark. The sensor and any active Bluetooth connection keep running. A pedal
+turn, dial turn, or dial press brings the display back. A press used to wake the
+screen leaves the current ride controls alone. Demo keeps the screen on.
+
+In **Wired**, after five minutes of inactivity, the ESP32 enters light sleep
+when no Bluetooth collector is connected. A pedal movement or dial press
+wakes it. If the bike stopped with the switch closed, the release wakes the
+display and the next closure counts as a turn. Light sleep retains totals and
+excludes the sleeping time from the ride timer. A paused ride stays paused.
+Bluetooth advertising resumes on wake if it was enabled. Move the pedals or
+press the dial before looking for a sleeping Circle from a phone or watch.
+
+**Remote** and **Send** keep ESP-NOW awake with the screen off. When **Wired**
+enters light sleep, it shuts down ESP-NOW if you were previously using it.
+Use a USB power source that keeps its output on at low current for pedal wake.
+An always-on port or a wall USB adapter works around a battery pack that
+switches its output off during standby.
+
+For an overnight wake or current check, let the display go dark, wait until
+light sleep, then move the pedals or press the dial. The USB console reports
+`power`, completed `light_sleeps`, and the last `sleep_result`.
+Measure at the 5 V input to include the display and board electronics.
 
 ## Read the base lights
 

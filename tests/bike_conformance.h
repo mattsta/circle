@@ -1,6 +1,7 @@
 #pragma once
 #include <CircleBikeBluetoothData.h>
 #include <CircleBikeLights.h>
+#include <CircleBikePower.h>
 #include <CircleBikeRender.h>
 #include <cassert>
 #include <cstdio>
@@ -30,6 +31,35 @@ struct BikeCanvas {
 void bikeChecks() {
   using namespace circle;
   using namespace circle::bike;
+  IdlePower power;
+  power.activity(1000);
+  assert(!power.screenOff(60999) && power.screenOff(61000));
+  assert(!power.sleepDue(300999) && power.sleepDue(301000));
+  power.attemptedSleep(301000);
+  assert(!power.sleepDue(330999) && power.sleepDue(331000));
+  power.activity(331000);
+  assert(!power.screenOff(331000) && !power.sleepDue(331000));
+  assert(power.wakeCue(331199) && !power.wakeCue(331200));
+  power.activity(UINT32_MAX - 30000);
+  assert(!power.screenOff(29998) && power.screenOff(29999));
+
+  PulseCounter wakeCounter;
+  wakeCounter.close(1000);
+  wakeCounter.wakeClosure(301000, 1);
+  wakeCounter.close(301001); // A pending ISR for the same closure.
+  wakeCounter.wakeClosure(301500, 1); // An ISR already counted the wake.
+  const auto wakeReading = wakeCounter.read(301500);
+  assert(wakeReading.turns == 2 && wakeReading.pedalingMs == 0);
+
+  Ride sleepingRide;
+  sleepingRide.toggle(1000, true);
+  sleepingRide.skipSleep(6000, 3600000);
+  sleepingRide.advance(3600500);
+  assert(sleepingRide.running && sleepingRide.elapsedMs == 5500);
+  sleepingRide.toggle(3600500, false);
+  sleepingRide.skipSleep(3601000, 7200000);
+  assert(!sleepingRide.running && sleepingRide.elapsedMs == 5500);
+
   uint8_t csc[CrankStream::Bytes];
   auto expectCrank = [&](const CrankStream& stream, uint16_t turns, uint16_t tick) {
     stream.encode(csc);
