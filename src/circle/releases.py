@@ -9,7 +9,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from circle.operations import _backup, device_lock, require_package, validate_build
-from circle.workspace import connected_port, hardware_model, new_run, read_json, run, write_json
+from circle.workspace import (
+    connected_port,
+    hardware_chip,
+    hardware_model,
+    new_run,
+    read_json,
+    run,
+    write_json,
+)
 
 
 def digest(record: dict) -> str:
@@ -25,7 +33,11 @@ def create(root: Path, artifact: Path, profile: dict) -> Path:
     project = build.get("project")
     if not project:
         raise ValueError("Release builds need project metadata. Use uv run circle project build.")
-    if "PartitionScheme=huge_app" not in build["toolchain"]["fqbn"]:
+    fqbn = build["toolchain"]["fqbn"]
+    chip = hardware_chip(profile)
+    if not fqbn.startswith(f"esp32:esp32:{chip}:"):
+        raise ValueError("Build toolchain targets a different chip")
+    if "PartitionScheme=huge_app" not in fqbn:
         raise ValueError("Release packaging currently supports the validated huge_app layout only.")
     output = artifact / "output"
 
@@ -89,7 +101,7 @@ def create(root: Path, artifact: Path, profile: dict) -> Path:
         "schema_version": 1,
         "project": project,
         "board": hardware_model(profile),
-        "chip": "esp32s3",
+        "chip": chip,
         "flash_bytes": profile["flash_bytes"],
         "toolchain": build["toolchain"],
         "vendor_revision": build["vendor_revision"],
@@ -143,10 +155,11 @@ def verify(directory: Path, profile: dict) -> dict:
     unsigned = {key: value for key, value in record.items() if key != "release_id"}
     if record["release_id"] != digest(unsigned):
         raise ValueError("Release metadata differs from its content ID")
-    if record["schema_version"] != 1 or record["chip"] != "esp32s3":
+    if record["schema_version"] != 1 or record["chip"] not in ("esp32s3", "esp32c3"):
         raise ValueError("Unsupported release format or chip")
     if (
         record["board"] != hardware_model(profile)
+        or record["chip"] != hardware_chip(profile)
         or record["flash_bytes"] != profile["flash_bytes"]
     ):
         raise ValueError("Release targets a different board model")
@@ -175,6 +188,7 @@ def plan(root: Path, directory: Path, profile: dict) -> dict:
         "project": record["project"]["id"],
         "version": record["project"]["version"],
         "board": profile["inventory_id"],
+        "chip": record["chip"],
         "usb_serial": profile["usb_serial"],
         "segments": record["segments"],
         "backup_before_write": True,
@@ -227,7 +241,7 @@ def deploy(
             "run",
             "esptool",
             "--chip",
-            "esp32s3",
+            record["chip"],
             "--port",
             port,
             "--baud",

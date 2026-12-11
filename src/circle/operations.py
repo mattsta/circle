@@ -8,7 +8,7 @@ from importlib import metadata
 from pathlib import Path
 
 from circle.toolchain import arduino, build_settings, require_core
-from circle.workspace import connected_port, new_run, read_json, run, write_json
+from circle.workspace import connected_port, hardware_chip, new_run, read_json, run, write_json
 
 
 @contextmanager
@@ -53,7 +53,7 @@ def _backup(root: Path, profile: dict) -> Path:
             "run",
             "esptool",
             "--chip",
-            "esp32s3",
+            hardware_chip(profile),
             "--port",
             port,
             "--baud",

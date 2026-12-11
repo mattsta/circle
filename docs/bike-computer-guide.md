@@ -113,7 +113,7 @@ links to the schematic. Use the native USB port for the Circle console and updat
 - **Wired** reads the switch on the display at the handlebars.
 - **Send** reads the same switch wiring on a second small CrowPanel and publishes
   the turn counts on ESP-NOW channel 6. Set the handlebar display to **Remote**.
-- A [screenless ESP32-S3 sender](#use-a-screenless-sender) can also supply
+- A [screenless ESP32 sender](#use-a-screenless-sender) can also supply
   **Remote** mode. Run one sender nearby when starting Remote. The display
   follows the first sender it hears until you re-enter Remote mode or reboot it.
 
@@ -133,24 +133,27 @@ uv run circle monitor --board my-dial --seconds 30
 
 ## Use a screenless sender
 
-The `esp32-s3-n8` build targets an ESP32-S3 with 8 MB flash and native USB,
-such as an ESP32-S3-DevKitC-1-N8R2. It uses no display or PSRAM. Connect an
-isolated, normally open reed contact between **GPIO4** and **GND** with the
-sender powered off. The firmware supplies the pull-up. Use a regulated 5 V USB
-supply for a development board, or a regulated 3.3 V supply for a bare module.
-[Espressif board guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html)
+Use `esp32-c3-supermini` for an **ESP32-C3 Super Mini** with 4 MB flash and
+native USB-C. With the sender powered off, connect an isolated, normally open
+reed contact between **GPIO4** (marked **4**) and **GND**. The firmware
+supplies the pull-up. The common board has a blue LED on GPIO8 and a BOOT
+button on GPIO9. Both pins are reserved for board functions. The same sketch
+also builds as `esp32-s3-n8` for an 8 MB ESP32-S3 with native USB.
+[Super Mini pinout and schematic](https://dl.artronshop.co.th/ESP32-C3%20SuperMini%20datasheet.pdf#page=2)
 
 ```sh
-uv run circle project build bike-computer --board esp32-s3-n8
-uv run circle release create --board esp32-s3-n8 --build BUILD_DIRECTORY
+uv run circle project build bike-computer --board esp32-c3-supermini
+uv run circle release create --board esp32-c3-supermini --build BUILD_DIRECTORY
 ```
 
 Connect through native USB, find the sender's serial with `uv run circle devices`,
-and register it as a separate device. Use the registered name in the release
-plan, deployment, and monitor commands.
+and register it as a separate device. If the Super Mini does not enumerate,
+hold **BOOT**, tap **RESET**, then release **BOOT** to enter the ROM loader.
+Use the registered name in the release plan, deployment, and monitor commands.
+[Espressif USB flashing guide](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/get-started/establish-serial-connection.html)
 
 ```sh
-uv run circle inventory add --name bike-sensor --serial USB_SERIAL --model esp32-s3-n8
+uv run circle inventory add --name bike-sensor --serial USB_SERIAL --model esp32-c3-supermini
 uv run circle release plan --board bike-sensor --release RELEASE_DIRECTORY
 uv run circle release deploy --board bike-sensor --release RELEASE_DIRECTORY
 ```
@@ -169,13 +172,14 @@ and completed `light_sleeps`.
 
 ### Power a screenless sender
 
-Use a 3.3 V supply sized for **at least 500 mA** on a bare module, including
-at the battery's low-voltage end. Wi-Fi transmit bursts can reach several
-hundred milliamps. A full LiPo reaches 4.2 V, so use a protected cell with
-a suitable charger and 3.3 V regulator. Two NiMH cells need a boost
-regulator. Two primary lithium cells need a buck-boost regulator to cover
-their voltage range. Keep a CR2032 for a lower-current design.
-[ESP32-S3 module datasheet](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf#page=27)
+Bench-test the Super Mini from **5 V over USB-C**. For a battery connection
+on the **3V3** pin, use a regulated 3.3 V supply rated for **at least 500 mA**
+at the battery's low-voltage end, with USB unplugged. Wi-Fi transmit bursts
+can reach several hundred milliamps. A full LiPo reaches 4.2 V, so use a
+protected cell with a suitable charger and 3.3 V regulator. Two NiMH cells
+need a boost regulator. Two primary lithium cells need a buck-boost regulator
+to cover their voltage range. Keep a CR2032 for a lower-current design.
+[ESP32-C3 hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html#power-supply)
 · [LiPo cell specifications](https://www.adafruit.com/product/1578)
 · [CR2032 discharge data](https://energizer.com/wp-content/uploads/2025/01/cr2032.pdf)
 
@@ -183,9 +187,10 @@ For one hour of pedaling per day, budget **70–110 mA awake** and **0.5–2 mA
 asleep** at the 3.3 V rail as starting assumptions for a low-overhead module
 carrier. That is about **0.27–0.52 Wh/day**. The table uses 80% of nominal
 battery energy to allow for conversion losses and cutoff. These are estimates
-for the sender alone. A development board's power LED and regulator can
-raise the sleep draw substantially.
-[ESP32-S3 chip current figures](https://documentation.espressif.com/esp32_s3_datasheet_en.pdf#page=66)
+for the sender alone. The C3's typical 130 µA light-sleep figure is for the
+chip. The Super Mini's regulator, power LED, and reed pull-up add to the
+current measured at the board.
+[ESP32-C3 chip current figures](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf#page=57)
 
 | Battery                                                                    | Nominal energy | Estimated days at one hour of riding per day |
 | -------------------------------------------------------------------------- | -------------: | -------------------------------------------: |

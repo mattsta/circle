@@ -32,7 +32,9 @@ def main() -> int:
     register = inventory_sub.add_parser("add")
     register.add_argument("--name", required=True)
     register.add_argument("--serial", required=True)
-    register.add_argument("--model", choices=("small", "large", "esp32-s3-n8"), required=True)
+    register.add_argument(
+        "--model", choices=("small", "large", "esp32-s3-n8", "esp32-c3-supermini"), required=True
+    )
     commands.add_parser(
         "setup", help="Prepare pinned vendor bundles and the local firmware toolchain"
     )

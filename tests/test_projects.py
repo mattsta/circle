@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from circle.garden import Garden, Mode, simulate
-from circle.releases import create, deploy, previous, rollback, verify
-from circle.workspace import write_json
+from circle.releases import create, deploy, plan, previous, rollback, verify
+from circle.workspace import read_json, write_json
 
 
 class GardenTests(unittest.TestCase):
@@ -98,6 +98,49 @@ def fake_build(root):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_c3_release_selects_c3_for_backup_and_upload(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            build = fake_build(root)
+            profile = {
+                "inventory_id": "bike-sensor",
+                "model_id": "esp32-c3-supermini",
+                "chip": "esp32c3",
+                "usb_serial": "AA:BB:CC:DD:EE:04",
+                "flash_bytes": 4194304,
+            }
+            metadata = read_json(build / "build.json")
+            metadata["board"] = profile["model_id"]
+            write_json(build / "build.json", metadata)
+            with self.assertRaisesRegex(ValueError, "different chip"):
+                create(root, build, profile)
+            metadata["toolchain"]["fqbn"] = "esp32:esp32:esp32c3:PartitionScheme=huge_app"
+            write_json(build / "build.json", metadata)
+            release = create(root, build, profile)
+            self.assertEqual(plan(root, release, profile)["chip"], "esp32c3")
+            with self.assertRaisesRegex(ValueError, "different board model"):
+                verify(release, {**profile, "chip": "esp32s3"})
+
+            def read_flash(_root, command, **_kwargs):
+                self.assertEqual(command[command.index("--chip") + 1], "esp32c3")
+                self.assertIn("read-flash", command)
+                with Path(command[-1]).open("r+b") as image:
+                    image.truncate(profile["flash_bytes"])
+
+            with (
+                patch("circle.operations.require_package"),
+                patch("circle.operations.connected_port", return_value="/dev/c3"),
+                patch("circle.operations.run", side_effect=read_flash) as backup,
+                patch("circle.releases.require_package"),
+                patch("circle.releases.connected_port", return_value="/dev/c3"),
+                patch("circle.releases.run") as upload,
+            ):
+                deploy(root, release, profile)
+                backup.assert_called_once()
+                command = upload.call_args.args[1]
+                self.assertEqual(command[command.index("--chip") + 1], "esp32c3")
+                self.assertIn("write-flash", command)
+
     def test_history_only_advances_on_success_and_rollback_skips_repeated_release(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)

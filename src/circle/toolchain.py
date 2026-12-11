@@ -13,7 +13,15 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from circle.vendor import sources, verified_checkout
-from circle.workspace import hardware_model, new_run, project_root, read_json, run, write_json
+from circle.workspace import (
+    board_profiles,
+    hardware_model,
+    new_run,
+    project_root,
+    read_json,
+    run,
+    write_json,
+)
 
 
 def executable(root: Path) -> Path:
@@ -203,7 +211,7 @@ def build(root: Path, profile: dict, sketch: Path) -> Path:
     model = hardware_model(profile)
     vendor_revision = None
     vendor_libraries = []
-    if model not in read_json(root / "toolchain.json").get("board_profiles", {}):
+    if model not in board_profiles(root):
         source = next(item for item in sources(root) if item["id"] == model)
         checkout = verified_checkout(root, source)
         libraries = checkout / source["library_path"]

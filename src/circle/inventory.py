@@ -4,16 +4,12 @@ import copy
 import re
 from pathlib import Path
 
-from circle.workspace import legacy_inventory_path, build_board, read_json, write_json
+from circle.workspace import legacy_inventory_path, board_profiles, build_board, read_json, write_json
 
 
 def register(root: Path, name: str, serial: str, model: str) -> dict:
-    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in (
-        "all",
-        "small",
-        "large",
-        "esp32-s3-n8",
-    ):
+    reserved = {"all", "small", "large", *board_profiles(root)}
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in reserved:
         raise ValueError("Use a distinct lowercase inventory name, such as dial-c")
     serial = serial.upper()
     if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", serial):
