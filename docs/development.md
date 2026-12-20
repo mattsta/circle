@@ -16,16 +16,16 @@ uv run circle protocol check
 uv run circle installation simulate --nodes 16 --seconds 12 --loss 0.3
 ```
 
-`check` runs Ruff lint and format checks, the hardware-independent unittest suite, and
-native C++ protocol conformance. It needs a host C++ compiler and permission for localhost
-API tests.
+`check` checks tracked files for local hardware data, runs Ruff lint and format checks
+and the hardware-independent unittest suite, and verifies native C++ protocol conformance.
+It needs a host C++ compiler and permission for localhost API tests.
 
 ## Toolchain and vendor sources
 
 [pyproject.toml](../pyproject.toml), [uv.lock](../uv.lock), and
 [.python-version](../.python-version) define the Python environment.
 [toolchain.json](../toolchain.json) records Arduino CLI 1.5.1, ESP32 Arduino core 2.0.14,
-native Universal Ctags 6.2.1, the board configuration, and Arduino CLI archive hashes.
+native Universal Ctags 6.2.1, build defaults, and Arduino CLI archive hashes.
 Setup verifies the CLI download against those recorded hashes. Ctags is a separately
 installed host dependency exposed through `uv run circle-ctags`.
 
@@ -85,19 +85,31 @@ Application health must be checked after upload.
 
 ## Local files
 
-| Location                     | Contents                                                                                                       |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `.circle/runs/`              | Tool logs, build snapshots, binary hashes, flash backups, receipts, serial recordings, and simulation results. |
-| `.circle/releases/`          | Immutable firmware release packages.                                                                           |
-| `.circle/vendor/`            | Detached vendor checkouts at the recorded pins.                                                                |
-| `.circle/metrics/`           | Private API token and persistent metric history.                                                               |
-| Other `.circle/` directories | Downloaded toolchain, packages, caches, and device locks.                                                      |
+| Location                       | Contents                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `.circle/runs/`                | Tool logs, build snapshots, binary hashes, flash backups, receipts, serial recordings, and simulation results. |
+| `.circle/releases/`            | Immutable firmware release packages.                                                                           |
+| `.circle/vendor/`              | Detached vendor checkouts at the recorded pins.                                                                |
+| `.circle/metrics/`             | Private API token and persistent metric history.                                                               |
+| `.circle/private/devices.json` | Registered device names, model bindings, and USB serials.                                                      |
+| Other `.circle/` directories   | Downloaded toolchain, packages, caches, and device locks.                                                      |
 
 All of `.circle/` is ignored. Flash backups and source snapshots may contain credentials;
 keep recovery artifacts private and preserve them before removing local state. Releases,
 backups, and run directories are not automatically deleted.
 
-## Device identities
+## Board configuration
+
+[Board profiles](../config/boards.json) describe supported hardware, including build
+options, flash size, and vendor library selection. Use a model name or its alias to
+compile and package firmware on a checkout with an empty inventory.
+
+Local registration binds a device name to a public model and its USB serial. Every
+checkout has its own registrations. Use the registered name for direct USB operations.
+To use `small` or `large` for USB operations as well, register the device with the
+canonical name `crowpanel-small` or `crowpanel-large`.
+
+### Device identities
 
 USB registration tells the host which physical board to open. The logical node ID tells
 other boards which participant sent a radio message. Defaults are 1 on the large model

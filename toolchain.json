@@ -6,22 +6,10 @@
   "arduino_core": "esp32:esp32@2.0.14",
   "arduino_index_url": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
   "fqbn": "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=huge_app",
-  "board_profiles": {
-    "esp32-c3-supermini": {
-      "model": "ESP32-C3 Super Mini",
-      "mcu_family": "ESP32-C3",
-      "chip": "esp32c3",
-      "flash_bytes": 4194304,
-      "fqbn": "esp32:esp32:esp32c3:CDCOnBoot=cdc,FlashSize=4M,FlashMode=dio,PartitionScheme=huge_app"
-    },
-    "esp32-s3-n8": {
-      "model": "ESP32-S3 with 8 MB flash and native USB",
-      "mcu_family": "ESP32-S3",
-      "flash_bytes": 8388608,
-      "fqbn": "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=8M,PSRAM=disabled,PartitionScheme=huge_app"
-    }
+  "bundled_lvgl_versions": {
+    "crowpanel-small": "9.1.0",
+    "crowpanel-large": "8.3.6"
   },
-  "bundled_lvgl_versions": {"crowpanel-small": "9.1.0", "crowpanel-large": "8.3.6"},
   "baseline_note": "Versions read from the pinned checkouts, which differ from vendor README claims. Keep each board's bundled libraries isolated; do not mix LVGL major versions.",
   "sources": [
     "https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display_Arduino_lesson1.html",

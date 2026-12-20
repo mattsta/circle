@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 
+from circle.privacy import check as check_privacy
 from circle.toolchain import install, require_core
 from circle.vendor import pin_sources, sync_sources
 from circle.workspace import run
@@ -27,6 +28,7 @@ def test(root: Path) -> int:
 
 
 def check(root: Path) -> int:
+    check_privacy(root)
     for arguments in (["check", "src", "tests"], ["format", "--check", "src", "tests"]):
         output = run(root, ["uv", "run", "ruff", *arguments])
         print(output, end="")

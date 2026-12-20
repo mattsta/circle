@@ -1,17 +1,18 @@
 {
   "schema_version": 1,
-  "artifacts": [
-    {
-      "inventory_id": "crowpanel-large",
+  "aliases": {
+    "small": "crowpanel-small",
+    "large": "crowpanel-large"
+  },
+  "models": {
+    "crowpanel-large": {
       "manufacturer": "Elecrow",
       "model": "CrowPanel 2.1inch-HMI ESP32 Rotary Display",
       "encoder_orientation": {
         "clockwise_positive_decode_order": [
           4,
           42
-        ],
-        "basis": "User reported clockwise decreased values with decode order [42, 4]; order reversed in the large-board adapter",
-        "physical_recheck": "pending after deployment"
+        ]
       },
       "display": {
         "diagonal_inches": 2.1,
@@ -28,18 +29,16 @@
         "rotary encoder",
         "encoder press"
       ],
-      "usb_serial": "UNREGISTERED",
       "sources": [
         "https://www.elecrow.com/wiki/CrowPanel_2.1inch-HMI_ESP32_Rotary_Display_480_IPS_Round_Touch_Knob_Screen.html",
         "https://www.elecrow.com/wiki/2.1_Arduino_LVGL_Rotary_Guide.html"
       ],
       "flash_bytes": 16777216,
       "psram_bytes": 8388608,
-      "memory_specification_basis": "Manufacturer model documentation; not yet queried from chip",
-      "vendor_source_id": "crowpanel-large"
+      "vendor_source_id": "crowpanel-large",
+      "chip": "esp32s3"
     },
-    {
-      "inventory_id": "crowpanel-small",
+    "crowpanel-small": {
       "manufacturer": "Elecrow",
       "model": "CrowPanel 1.28inch-HMI ESP32 Rotary Display",
       "display": {
@@ -58,21 +57,32 @@
         "rotary encoder",
         "encoder press"
       ],
-      "usb_serial": "UNREGISTERED",
       "display_power_enable_gpios": [
         1,
         2
       ],
       "display_power_enable_level": "HIGH",
-      "display_power_basis": "Pinned vendor RotaryScreen_1_28 setup explicitly enables both rails before gfx.init",
       "sources": [
         "https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display.html",
         "https://www.elecrow.com/wiki/CrowPanel_1.28inch-HMI_ESP32_Rotary_Display_Arduino_lesson1.html"
       ],
       "flash_bytes": 16777216,
       "psram_bytes": 8388608,
-      "memory_specification_basis": "Manufacturer model documentation; not yet queried from chip",
-      "vendor_source_id": "crowpanel-small"
+      "vendor_source_id": "crowpanel-small",
+      "chip": "esp32s3"
+    },
+    "esp32-c3-supermini": {
+      "model": "ESP32-C3 Super Mini",
+      "mcu_family": "ESP32-C3",
+      "chip": "esp32c3",
+      "flash_bytes": 4194304,
+      "fqbn": "esp32:esp32:esp32c3:CDCOnBoot=cdc,FlashSize=4M,FlashMode=dio,PartitionScheme=huge_app"
+    },
+    "esp32-s3-n8": {
+      "model": "ESP32-S3 with 8 MB flash and native USB",
+      "mcu_family": "ESP32-S3",
+      "flash_bytes": 8388608,
+      "fqbn": "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=8M,PSRAM=disabled,PartitionScheme=huge_app"
     }
-  ]
+  }
 }

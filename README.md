@@ -88,32 +88,34 @@ vendor files; unplugged boards do not prevent offline build readiness. The separ
 uv run circle devices --json
 ```
 
-Find your board's USB serial in the output. If several devices are attached, unplug the
-others to identify it. USB descriptors do not distinguish the two display models: confirm
-the physical model yourself, then register it. Replace the example serial with yours:
+Confirm the physical board model. When exactly one unregistered ESP32 board is
+connected, Circle can detect its USB serial during registration.
 
 ```sh
-uv run circle inventory add --name my-dial --serial AA:BB:CC:DD:EE:FF --model small
+uv run circle inventory add --name my-dial --model small
 ```
 
-Use `--model large` for the 2.1-inch board. The [hardware profiles](./config/boards-legacy.json) describe the supported models. Registration writes the device binding to `.circle/private/legacy-devices.json`. Use **`my-dial`** for device commands. Circle resolves its current port by serial every time.
+Use `--model large` for the 2.1-inch board. If several unregistered boards are attached,
+pass `--serial USB_SERIAL` using the serial from `circle devices --json`. Registration
+stores the binding in the ignored `.circle/private/devices.json`. Circle resolves the
+current port by serial when a command targets **`my-dial`**.
 
 The default logical IDs are 1 for the large model and 2 for the small. Each board in a
 group needs a unique logical ID, separate from its USB registration. See
-[device identities](docs/development.md#device-identities) when adding another board
+[device identities](docs/development.md#board-configuration) when adding another board
 of the same model.
 
 ### Build and review the deployment
 
 ```sh
-uv run circle project build gallery --board my-dial
+uv run circle project build gallery --board small
 ```
 
 The command prints a build directory. Substitute that path for `BUILD_DIRECTORY` below.
 Release creation then prints a release directory; substitute it for `RELEASE_DIRECTORY`:
 
 ```sh
-uv run circle release create --board my-dial --build BUILD_DIRECTORY
+uv run circle release create --board small --build BUILD_DIRECTORY
 uv run circle release plan --board my-dial --release RELEASE_DIRECTORY
 ```
 
@@ -164,14 +166,14 @@ adapt the example files to your own registered devices.
 
 ## Troubleshooting
 
-| Symptom                                      | Next step                                                                                                                                                                  |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Doctor reports missing tools or vendor files | Run `uv run circle setup`, then doctor again. Install the pinned native Universal Ctags separately if that check fails.                                                    |
-| No matching USB device                       | Check the data cable, run `uv run circle devices --json`, and compare the serial with your inventory entry. Use your registered name for USB operations. |
-| Port busy                                    | Stop the metrics gateway or other Circle operation, and close external serial terminals before retrying.                                                                   |
-| Upload succeeds but the display is blank     | Inspect application telemetry and verify the exact physical model. Upload success alone does not establish display health.                                                 |
-| Displays do not interact                     | Use gallery firmware on both, check their radio profiles match, and inspect identity conflicts. Only compatible applications share their state.                            |
-| Metrics become stale                         | Check that the gateway is running and USB remains connected. Restart the gateway after reconnecting.                                                                       |
+| Symptom                                      | Next step                                                                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Doctor reports missing tools or vendor files | Run `uv run circle setup`, then doctor again. Install the pinned native Universal Ctags separately if that check fails.                         |
+| No matching USB device                       | Check the data cable and compare `uv run circle devices --json` with `uv run circle inventory list`. Target the device by its registered name.  |
+| Port busy                                    | Stop the metrics gateway or other Circle operation, and close external serial terminals before retrying.                                        |
+| Upload succeeds but the display is blank     | Inspect application telemetry and verify the exact physical model. Upload success alone does not establish display health.                      |
+| Displays do not interact                     | Use gallery firmware on both, check their radio profiles match, and inspect identity conflicts. Only compatible applications share their state. |
+| Metrics become stale                         | Check that the gateway is running and USB remains connected. Restart the gateway after reconnecting.                                            |
 
 ## Documentation and development
 

@@ -26,12 +26,12 @@ def main() -> int:
     from circle.metrics.cli import add_commands as add_metrics
 
     add_metrics(commands)
-    inventory = commands.add_parser("inventory", help="Register additional physical devices")
+    inventory = commands.add_parser("inventory", help="Manage private USB device registrations")
     inventory_sub = inventory.add_subparsers(dest="inventory_command", required=True)
     inventory_sub.add_parser("list")
     register = inventory_sub.add_parser("add")
     register.add_argument("--name", required=True)
-    register.add_argument("--serial", required=True)
+    register.add_argument("--serial", help="Auto-detect one unregistered board when omitted")
     register.add_argument(
         "--model", choices=("small", "large", "esp32-s3-n8", "esp32-c3-supermini"), required=True
     )
@@ -171,12 +171,12 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
         return operate(root, args)
     if args.command == "inventory":
         from circle.inventory import register
-        from circle.workspace import legacy_inventory_path, read_json
+        from circle.workspace import local_inventory
 
         result = (
             register(root, args.name, args.serial, args.model)
             if args.inventory_command == "add"
-            else read_json(legacy_inventory_path(root))
+            else local_inventory(root)
         )
         print(json.dumps(result, indent=2))
         return 0
@@ -191,7 +191,7 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
             print(build_project(root, args.name, args.board))
         elif args.project_command == "observe":
             from circle.observation import observe
-            from circle.workspace import legacy_inventory_path, read_json
+            from circle.workspace import read_json
 
             artifact = observe(root, args.seconds, args.exercise, args.radio_profile)
             print(artifact)
@@ -208,7 +208,7 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
         return 0
     if args.command == "release":
         from circle import releases
-        from circle.workspace import legacy_inventory_path, read_json
+        from circle.workspace import read_json
 
         if args.release_command == "list":
             print(
@@ -252,9 +252,7 @@ def dispatch(args: argparse.Namespace, root: Path) -> int:
             for item in result["checks"]:
                 print(f"{'OK' if item['ok'] else 'MISSING'} {item['name']}: {item['detail']}")
             for item in result["devices"]:
-                print(
-                    f"{item['board']}: {', '.join(item['ports']) or 'disconnected'} ({item['serial']})"
-                )
+                print(f"{item['board']}: {item['status']}")
             if result["discovery_error"]:
                 print(f"USB discovery: {result['discovery_error']}")
         return 0 if result["ready"] else 1

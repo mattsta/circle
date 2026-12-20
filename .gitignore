@@ -13,6 +13,9 @@ wheels/
 .circle/
 .ruff_cache/
 .DS_Store
+hardware-inventory.json
+hardware-observations.json
+host-metrics-observation.json
 secrets.yaml
 secrets.yml
 .env

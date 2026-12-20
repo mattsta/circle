@@ -1,41 +1,60 @@
-"""Register physical assets separately from reusable board support profiles."""
+"""Bind reusable board models to privately registered physical devices."""
 
-import copy
-import re
+import fcntl
+import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from circle.workspace import legacy_inventory_path, board_profiles, build_board, read_json, write_json
+from circle.discovery import discover
+from circle.workspace import (
+    DEVICE_NAME,
+    USB_SERIAL,
+    board_aliases,
+    board_profiles,
+    inventory_path,
+    local_inventory,
+    model_profile,
+)
 
 
-def register(root: Path, name: str, serial: str, model: str) -> dict:
-    reserved = {"all", "small", "large", *board_profiles(root)}
-    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in reserved:
-        raise ValueError("Use a distinct lowercase inventory name, such as dial-c")
-    serial = serial.upper()
-    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", serial):
-        raise ValueError("USB serial must have six colon-separated hexadecimal pairs")
-    template = build_board(root, model)
-    inventory = read_json(legacy_inventory_path(root))
-    if any(
-        p["inventory_id"] == name or p["usb_serial"].upper() == serial
-        for p in inventory["artifacts"]
-    ):
-        raise ValueError("Inventory name or serial is already registered")
-    asset = copy.deepcopy(template)
-    for key in (
-        "usb_port",
-        "wifi_sta_mac",
-        "wifi_sta_mac_basis",
-        "reported_marking",
-        "usb_mapping_basis",
-    ):
-        asset.pop(key, None)
-    asset.update(
-        inventory_id=name,
-        model_id=template.get("model_id", template["inventory_id"]),
-        usb_serial=serial,
-        identification_basis="Operator-specified board model; device qualification pending",
-    )
-    inventory["artifacts"].append(asset)
-    write_json(root / ".circle" / "private" / "legacy-devices.json", inventory)
+def register(root: Path, name: str, serial: str | None, model: str) -> dict:
+    profile = model_profile(root, model)
+    if not DEVICE_NAME.fullmatch(name) or name == "all" or name == "none":
+        raise ValueError("Use a lowercase device name, such as my-dial")
+    path = inventory_path(root)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        inventory = local_inventory(root)
+        known = {item["usb_serial"] for item in inventory["artifacts"]}
+        if serial is None:
+            candidates = [
+                device.serial.upper()
+                for device in discover()
+                if device.is_espressif
+                and device.serial
+                and USB_SERIAL.fullmatch(device.serial.upper())
+                and device.serial.upper() not in known
+            ]
+            if len(candidates) != 1:
+                raise ValueError(
+                    "Connect exactly one unregistered board, or supply its --serial explicitly"
+                )
+            serial = candidates[0]
+        serial = serial.upper()
+        if not USB_SERIAL.fullmatch(serial):
+            raise ValueError("USB serial must have six colon-separated hexadecimal pairs")
+        if serial in known or any(item["inventory_id"] == name for item in inventory["artifacts"]):
+            raise ValueError("Device name or serial is already registered")
+        if name in board_aliases(root) or (
+            name in board_profiles(root) and name != profile["model_id"]
+        ):
+            raise ValueError("Device name conflicts with a public board model or alias")
+        asset = {"inventory_id": name, "model_id": profile["model_id"], "usb_serial": serial}
+        inventory["artifacts"].append(asset)
+        with NamedTemporaryFile(mode="w", dir=path.parent, delete_on_close=False) as output:
+            json.dump(inventory, output, indent=2)
+            output.write("\n")
+            output.flush()
+            Path(output.name).replace(path)
     return asset

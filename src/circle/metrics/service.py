@@ -15,7 +15,7 @@ from circle.metrics.codec import WINDOWS, packets
 from circle.metrics.collectors import SYSTEM, SystemCollector
 from circle.metrics.layout import PAGE, BoardLayout, Page, parse_layout
 from circle.metrics.model import MetricSpec, Store, now_ms
-from circle.workspace import legacy_inventory_path, new_run, read_json, write_json
+from circle.workspace import local_inventory, new_run, read_json, write_json
 
 
 def token_path(root: Path) -> Path:
@@ -207,9 +207,7 @@ def serve(
     directory.chmod(0o700)
     token = get_token(root, create=True)
     layout = parse_layout(read_json(layout_path) if layout_path else {})
-    known_boards = {
-        p["inventory_id"] for p in read_json(legacy_inventory_path(root))["artifacts"]
-    }
+    known_boards = {p["inventory_id"] for p in local_inventory(root)["artifacts"]}
     if set(layout) - known_boards:
         raise ValueError("Layout contains an unknown inventory ID")
     receipt = {

@@ -9,7 +9,7 @@ from pathlib import Path
 from circle.discovery import discover
 from circle.toolchain import executable, require_core
 from circle.vendor import sources, verified_checkout
-from circle.workspace import legacy_inventory_path, read_json, run
+from circle.workspace import local_inventory, run
 
 
 def report(root: Path) -> dict:
@@ -69,13 +69,12 @@ def report(root: Path) -> dict:
     devices = []
     discovery_error = None
     try:
-        attached = discover()
-        for item in read_json(legacy_inventory_path(root))["artifacts"]:
-            matches = [device.port for device in attached if device.serial == item["usb_serial"]]
-            devices.append(
-                {"board": item["inventory_id"], "serial": item["usb_serial"], "ports": matches}
-            )
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        attached = [device.serial.upper() for device in discover() if device.serial]
+        for item in local_inventory(root)["artifacts"]:
+            matches = attached.count(item["usb_serial"])
+            status = "connected" if matches == 1 else "ambiguous" if matches else "disconnected"
+            devices.append({"board": item["inventory_id"], "status": status})
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         discovery_error = str(exc)
     return {
         "ready": all(item["ok"] for item in checks),

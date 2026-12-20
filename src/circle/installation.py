@@ -11,7 +11,7 @@ from pathlib import Path
 
 from circle.discovery import discover
 from circle.operations import device_lock, require_package
-from circle.workspace import legacy_inventory_path, board, connected_port, new_run, read_json, write_json
+from circle.workspace import board, connected_port, local_inventory, new_run, read_json, write_json
 
 MODES = ("race", "duet", "repel", "field", "gravity")
 PRESETS = (*MODES, "garden", "quiet")
@@ -58,10 +58,10 @@ def command_text(action: str, value: str | float | int | None = None) -> str:
 
 def targets(root: Path, selector: str) -> dict[str, dict]:
     if selector == "all":
-        serials = {device.serial for device in discover()}
+        serials = {device.serial.upper() for device in discover() if device.serial}
         selected = {
-            p["inventory_id"]: p
-            for p in read_json(legacy_inventory_path(root))["artifacts"]
+            p["inventory_id"]: board(root, p["inventory_id"])
+            for p in local_inventory(root)["artifacts"]
             if p["usb_serial"] in serials
         }
     else:

@@ -14,7 +14,6 @@ from urllib.request import urlopen
 
 from circle.vendor import sources, verified_checkout
 from circle.workspace import (
-    board_profiles,
     hardware_model,
     new_run,
     project_root,
@@ -193,9 +192,8 @@ def recipe_properties(root: Path) -> list[str]:
 
 def build_settings(root: Path, profile: dict) -> dict:
     spec = read_json(root / "toolchain.json")
-    model = spec.pop("board_profiles", {}).get(hardware_model(profile))
-    if model:
-        spec["fqbn"] = model["fqbn"]
+    if "fqbn" in profile:
+        spec["fqbn"] = profile["fqbn"]
     return spec
 
 
@@ -208,11 +206,10 @@ def build(root: Path, profile: dict, sketch: Path) -> Path:
         raise ValueError(
             "Copy the sketch into firmware/ before building; keep vendor checkouts pristine."
         )
-    model = hardware_model(profile)
     vendor_revision = None
     vendor_libraries = []
-    if model not in board_profiles(root):
-        source = next(item for item in sources(root) if item["id"] == model)
+    if vendor_id := profile.get("vendor_source_id"):
+        source = next(item for item in sources(root) if item["id"] == vendor_id)
         checkout = verified_checkout(root, source)
         libraries = checkout / source["library_path"]
         if not libraries.is_dir():

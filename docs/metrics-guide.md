@@ -14,6 +14,9 @@ uv run circle metrics serve --system --board all --select --layout examples/metr
 
 The first command prints one real sample. The second keeps the gateway running until
 Ctrl-C; add `--seconds 60` for a bounded run. `--board none` runs just the host/API.
+The sample layout uses the device names `crowpanel-small` and `crowpanel-large`.
+For other names or a one-board setup, omit `--layout` with `--system` to use default
+pages, or copy the layout into `.circle/private/` and match its keys to your registry.
 `uv run circle metrics stop` stops the gateway through its authenticated local API.
 Without `--select`, the gateway leaves the selected gallery apps alone. Opening USB may
 reset the boards; saved app selection/settings return and volatile artwork/history restarts.

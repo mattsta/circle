@@ -2,16 +2,20 @@
 
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+DEVICE_NAME = re.compile(r"[a-z][a-z0-9-]*")
+USB_SERIAL = re.compile(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")
+
 
 def project_root(start: Path | None = None) -> Path:
     current = (start or Path.cwd()).resolve()
     for path in (current, *current.parents):
-        if (path / "config/boards-legacy.json").is_file() and (path / "toolchain.json").is_file():
+        if (path / "config" / "boards.json").is_file() and (path / "toolchain.json").is_file():
             return path
     raise RuntimeError("Run circle from this project's directory, or pass --project PATH.")
 
@@ -73,27 +77,70 @@ def run(root: Path, command: list[str], *, cwd: Path | None = None, timeout: int
 
 
 def board(root: Path, name: str) -> dict:
-    aliases = {"small": "crowpanel-small", "large": "crowpanel-large"}
-    board_id = aliases.get(name, name)
-    for item in read_json(legacy_inventory_path(root))["artifacts"]:
+    board_id = board_aliases(root).get(name, name)
+    for item in local_inventory(root)["artifacts"]:
         if item["inventory_id"] == board_id:
-            return item
-    raise ValueError(f"Unknown board: {name}. Use an inventory ID, small, or large.")
+            return model_profile(root, item["model_id"]) | item
+    raise ValueError(f"No registered device named {name}. Run 'uv run circle inventory add' first.")
+
+
+def board_config(root: Path) -> dict:
+    config = read_json(root / "config" / "boards.json")
+    if config.get("schema_version") != 1:
+        raise ValueError("Unsupported board configuration schema")
+    return config
+
+
+def board_aliases(root: Path) -> dict:
+    return board_config(root)["aliases"]
 
 
 def board_profiles(root: Path) -> dict:
-    toolchain = root / "toolchain.json"
-    return read_json(toolchain).get("board_profiles", {}) if toolchain.is_file() else {}
+    return board_config(root)["models"]
+
+
+def model_profile(root: Path, name: str) -> dict:
+    config = board_config(root)
+    model = config["aliases"].get(name, name)
+    if model not in config["models"]:
+        raise ValueError(f"Unknown board model: {name}")
+    return config["models"][model] | {"inventory_id": model, "model_id": model}
+
+
+def inventory_path(root: Path) -> Path:
+    return root / ".circle" / "private" / "devices.json"
+
+
+def local_inventory(root: Path) -> dict:
+    path = inventory_path(root)
+    if not path.exists():
+        return {"schema_version": 1, "artifacts": []}
+    data = read_json(path)
+    if data.get("schema_version") != 1 or not isinstance(data.get("artifacts"), list):
+        raise ValueError("Unsupported local device inventory schema")
+    names, serials = set(), set()
+    for item in data["artifacts"]:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"inventory_id", "model_id", "usb_serial"}
+            or any(not isinstance(value, str) or not value for value in item.values())
+            or not DEVICE_NAME.fullmatch(item["inventory_id"])
+            or not DEVICE_NAME.fullmatch(item["model_id"])
+            or not USB_SERIAL.fullmatch(item["usb_serial"])
+            or item["inventory_id"] in names
+            or item["usb_serial"] in serials
+        ):
+            raise ValueError("Invalid or duplicate entry in local device inventory")
+        names.add(item["inventory_id"])
+        serials.add(item["usb_serial"])
+    return data
 
 
 def build_board(root: Path, name: str) -> dict:
-    models = board_profiles(root)
-    if name in models:
-        return {
-            "inventory_id": name,
-            **{key: value for key, value in models[name].items() if key != "fqbn"},
-        }
-    return board(root, name)
+    config = board_config(root)
+    if name in config["aliases"] or name in config["models"]:
+        return model_profile(root, name)
+    return model_profile(root, hardware_model(board(root, name)))
 
 
 def hardware_model(profile: dict) -> str:
@@ -108,15 +155,14 @@ def hardware_chip(profile: dict) -> str:
 def connected_port(profile: dict) -> str:
     from circle.discovery import discover
 
-    matches = [device for device in discover() if device.serial == profile["usb_serial"]]
+    matches = [
+        device
+        for device in discover()
+        if device.serial and device.serial.upper() == profile["usb_serial"]
+    ]
     if len(matches) != 1:
         raise RuntimeError(
             f"Expected one connected {profile['inventory_id']} with serial "
             f"{profile['usb_serial']}; found {len(matches)}."
         )
     return matches[0].port
-
-
-def legacy_inventory_path(root: Path) -> Path:
-    local = root / ".circle" / "private" / "legacy-devices.json"
-    return local if local.is_file() else root / "config" / "boards-legacy.json"

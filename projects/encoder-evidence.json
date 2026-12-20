@@ -8,7 +8,7 @@
   "user_report": "Large-board clockwise turns decrease the value and counterclockwise turns increase it; small-board orientation is correct",
   "correction": "Reverse the quadrature channel order in the large-board input adapter from [42, 4] to [4, 42]",
   "scope": "All physical dial gestures use the normalized input, including frequency, mass and hold-and-turn adjustments",
-  "hardware_inventory": "config/boards-legacy.json",
+  "board_configuration": "config/boards.json",
   "build": ".circle/runs/20261014T224716Z-build-crowpanel-large-7cd9ea89",
   "build_status": "passed",
   "release_id": "af7d9769e96046e36b6988af0f86af60b5bb77596d80ce4d98bfdf964ebf408a",
