@@ -5,14 +5,25 @@ expects one normally open reed-switch closure for each complete pedal revolution
 
 ## Install and try it
 
+Complete [device registration](../README.md#register-your-device) for the small
+display. Substitute your registered name for `my-dial`.
+
 ```sh
 uv run circle project build bike-computer --board my-dial
+uv run circle release create --board my-dial --build BUILD_DIRECTORY
+uv run circle release plan --board my-dial --release RELEASE_DIRECTORY
 ```
 
-Use the build directory printed by this command in the
-[release and deployment sequence](../README.md#build-and-review-the-deployment).
-Replace `my-dial` with your registered small display. To try the interface before
-wiring the bike, hold the dial to open **Setup**, turn to **Try Demo**, and click.
+Use the path printed by the build for `BUILD_DIRECTORY`, then use the path printed by
+release creation for `RELEASE_DIRECTORY`. Review the plan before deploying. Deploy
+backs up the board's flash before replacing its firmware.
+
+```sh
+uv run circle release deploy --board my-dial --release RELEASE_DIRECTORY
+```
+
+To try the interface before wiring the bike, hold the dial to open **Setup**, turn
+to **Try Demo**, and click.
 Click again to start. Demo cycles through three cadences and a rest period. To
 leave, hold the dial until **Exit Demo** appears, then click to return to your
 previous input. The demo uses a separate ride, and reboot returns to the saved

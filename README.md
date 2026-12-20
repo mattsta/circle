@@ -28,8 +28,10 @@ for fresh data. One display works on its own; a second adds shared interactions.
 [gallery guide](docs/gallery-guide.md) explains controls, settings, and each app's limits.
 
 The small display can also run the standalone [exercise bike computer](docs/bike-computer-guide.md).
-It tracks time, cadence, virtual speed and distance, and estimated active calories from
-a wired reed switch or a second display sending pedal turns over ESP-NOW.
+It tracks time, cadence, virtual speed and distance, and estimated active calories.
+Connect a reed switch directly or receive pedal turns over ESP-NOW from a second
+display or screenless sender. The bike computer can share cadence with compatible
+Bluetooth fitness trackers.
 
 ## Try it without hardware
 
@@ -108,16 +110,19 @@ of the same model.
 ### Build and review the deployment
 
 ```sh
-uv run circle project build gallery --board small
+uv run circle project build gallery --board my-dial
 ```
 
 The command prints a build directory. Substitute that path for `BUILD_DIRECTORY` below.
 Release creation then prints a release directory; substitute it for `RELEASE_DIRECTORY`:
 
 ```sh
-uv run circle release create --board small --build BUILD_DIRECTORY
+uv run circle release create --board my-dial --build BUILD_DIRECTORY
 uv run circle release plan --board my-dial --release RELEASE_DIRECTORY
 ```
+
+For an offline build and package, use the model alias `small` or `large`. Use a
+registered device name for planning and deploying to a specific board.
 
 Build, create, and plan do not flash the device. Review the plan's model and image segments
 before continuing. Close other serial terminals using the board.
@@ -178,6 +183,7 @@ adapt the example files to your own registered devices.
 ## Documentation and development
 
 - [Gallery guide](docs/gallery-guide.md): applications, gestures, settings, and radio controls.
+- [Bike Computer guide](docs/bike-computer-guide.md): setup, sensors, trainer display, and Bluetooth.
 - [Phase Garden guide](docs/phase-garden-guide.md): scenes and standalone garden behavior.
 - [Metrics guide](docs/metrics-guide.md): host feeds, layouts, history, and API usage.
 - [Development guide](docs/development.md): checks, toolchain, protocol, releases, and local artifacts.

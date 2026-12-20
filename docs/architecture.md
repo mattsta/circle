@@ -88,6 +88,29 @@ arrive. When the ring overwrites that sample, the view reports expiry and clamps
 oldest retained reading. Bookmarks expire with their samples. History and bookmarks
 live in RAM; saved settings retain channel and window preferences.
 
+## Bike Computer
+
+The standalone bike firmware runs its own ride model on the small display. Wired
+mode reads closures from the local reed switch. Remote mode receives cumulative turn
+counts and timing over ESP-NOW from a second display or a screenless ESP32. Cumulative
+counts let the display recover turns after a dropped snapshot. The first reading
+after a sender reboot establishes a new baseline.
+
+```mermaid
+flowchart LR
+  Reed[Local reed switch] --> Ride[Ride model]
+  Sender[Remote reed sender] -->|ESP-NOW snapshots| Ride
+  Ride --> Display[Pages and base lights]
+  Ride -->|Live measurements| BLE[Bluetooth fitness collector]
+```
+
+The ride model uses turn timing for cadence and the configured meters per turn for
+virtual speed and distance. The display also renders a separate simulated ride in
+Demo. Bluetooth publishes live sensor data through Cycling Speed and Cadence and
+Fitness Machine services. The [Bike Computer guide](bike-computer-guide.md) covers
+setup and operation. The [Bluetooth contract](../protocol/bike-bluetooth.json)
+defines the measurements and delivery rules.
+
 ## Host metrics
 
 ```mermaid
